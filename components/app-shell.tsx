@@ -19,8 +19,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setDark(value); document.documentElement.classList.toggle('dark', value)
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
     const prompt = (event: Event) => { event.preventDefault(); setInstallPrompt(event as BeforeInstallPromptEvent); setInstall(true) }
+    const searchShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        const input = document.querySelector<HTMLInputElement>('input[aria-label="Search patients"]')
+        if (input) input.focus()
+        else window.location.assign('/patients?focus=search')
+      }
+    }
     window.addEventListener('beforeinstallprompt', prompt)
-    return () => window.removeEventListener('beforeinstallprompt', prompt)
+    window.addEventListener('keydown', searchShortcut)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', prompt)
+      window.removeEventListener('keydown', searchShortcut)
+    }
   }, [])
   const toggleTheme = () => { const next = !dark; setDark(next); document.documentElement.classList.toggle('dark', next); localStorage.setItem('meditrace-theme', next ? 'dark' : 'light') }
   return <div className="app-frame">
@@ -34,7 +46,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="profile-mini"><div className="profile-avatar">AM</div><span><strong>Alex Morgan</strong><small>Care coordinator</small></span><button aria-label="Profile menu"><ChevronDown size={15}/></button></div>
     </aside>
     <div className="main-column">
-      <header className="topbar"><div className="crumb"><span>Workspace</span><b>/</b><strong>{pathname === '/' ? 'Overview' : pathname.startsWith('/patients') ? 'Patients' : pathname.slice(1).replace('-', ' ')}</strong></div><div className="top-actions"><button className="search-shortcut" onClick={() => window.location.href='/patients'} aria-label="Search patients"><Search size={16}/><span>Search anything...</span><kbd><Command size={11}/> K</kbd></button><button className="icon-button notification" aria-label="Notifications"><Bell size={18}/><i/></button><button className="icon-button" onClick={toggleTheme} aria-label="Toggle color theme">{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>{install && <button className="install-button" onClick={async () => { await installPrompt?.prompt(); setInstall(false); setInstallPrompt(null) }}><Smartphone size={15}/> Install</button>}</div></header>
+      <header className="topbar"><div className="crumb"><span>Workspace</span><b>/</b><strong>{pathname === '/' ? 'Overview' : pathname.startsWith('/patients') ? 'Patients' : pathname.slice(1).replace('-', ' ')}</strong></div><div className="top-actions"><button className="search-shortcut" onClick={() => window.location.href='/patients?focus=search'} aria-label="Search patients"><Search size={16}/><span>Search anything...</span><kbd><Command size={11}/> K</kbd></button><button className="icon-button notification" aria-label="Notifications"><Bell size={18}/><i/></button><button className="icon-button" onClick={toggleTheme} aria-label="Toggle color theme">{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>{install && <button className="install-button" onClick={async () => { await installPrompt?.prompt(); setInstall(false); setInstallPrompt(null) }}><Smartphone size={15}/> Install</button>}</div></header>
       <div className="demo-banner"><span className="demo-dot"/>Demo data: all patients are fictional.</div>
       <main className="content-area">{children}</main>
     </div>
