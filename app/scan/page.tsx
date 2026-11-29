@@ -1,13 +1,11 @@
-'use client'
-import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
-import { Camera, CameraOff, QrCode, Search, ShieldCheck } from 'lucide-react'
-import { patients } from '@/lib/data/patients'
-type DetectedCode = { rawValue?: string }
-type BrowserBarcodeDetector = { detect: (source: HTMLVideoElement) => Promise<DetectedCode[]> }
-type BrowserBarcodeDetectorConstructor = new (options: { formats: string[] }) => BrowserBarcodeDetector
-export default function ScanPage(){const video=useRef<HTMLVideoElement>(null),stream=useRef<MediaStream|null>(null);const [active,setActive]=useState(false),[error,setError]=useState(''),[query,setQuery]=useState('')
- useEffect(()=>{if(!active)return;let timer:number;let detector:BrowserBarcodeDetector|undefined;const start=async()=>{try{const Detector=(window as Window & {BarcodeDetector?:BrowserBarcodeDetectorConstructor}).BarcodeDetector;if(!Detector)throw new Error('QR scanning is not supported in this browser. Search by patient name or ID instead.');detector=new Detector({formats:['qr_code']});stream.current=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});if(video.current)video.current.srcObject=stream.current;const tick=async()=>{if(video.current&&detector){const codes=await detector.detect(video.current);if(codes[0]?.rawValue){const match=codes[0].rawValue.match(/\/patients\/(PT-\d+)/);if(match){window.location.href=`/patients/${match[1]}`;return}}}timer=window.setTimeout(tick,500)};await video.current?.play();tick()}catch(e){setError(e instanceof Error?e.message:'Camera access could not be started.')}};start();return()=>{window.clearTimeout(timer);stream.current?.getTracks().forEach(t=>t.stop())}},[active])
- const matches=patients.filter(p=>query&&`${p.fullName} ${p.id}`.toLowerCase().includes(query.toLowerCase())).slice(0,6)
- return <div className="scan-page"><div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/>QUICK ACCESS</div><h1>Scan a patient</h1><p>Scan a patient&apos;s MediTrace QR code to open their record.</p></div></div><div className="scan-layout"><section className="panel scanner-panel"><div className="scanner-heading"><span className="section-icon"><QrCode size={18}/></span><div><h2>QR code scanner</h2><p>Use your device camera to scan a code</p></div></div><div className={`camera-area ${active?'camera-active':''}`}>{active?<><video ref={video} aria-label="Camera QR scanner" muted playsInline/><div className="scan-frame"><i/><i/><i/><i/></div><div className="camera-hint">Position the QR code inside the frame</div></>:<div className="camera-placeholder"><span><Camera size={28}/></span><strong>Camera ready when you are</strong><small>Your camera is only used to scan MediTrace QR codes.</small></div>}</div>{error&&<p className="scan-error" role="alert">{error}</p>}<button className={`button ${active?'button-quiet':'button-primary'} scan-start`} onClick={()=>{setError('');setActive(!active)}}>{active?<><CameraOff size={16}/> Stop camera</>:<><Camera size={16}/> Start camera</>}</button><p className="privacy-line"><ShieldCheck size={14}/> Camera access is local. No images are stored or uploaded.</p></section><section className="panel search-panel"><div className="scanner-heading"><span className="section-icon teal"><Search size={17}/></span><div><h2>Find a patient manually</h2><p>Search by patient name or ID</p></div></div><label className="patient-search manual-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Try “Amira” or PT-000123" aria-label="Search patient name or ID"/></label><div className="manual-results">{matches.map(p=><Link href={`/patients/${p.id}`} key={p.id} className="manual-result"><span className="avatar">{p.fullName.split(' ').map(n=>n[0]).slice(0,2).join('')}</span><span><strong>{p.fullName}</strong><small>{p.id} · {p.age} years</small></span><span className={`status-pill ${p.status.toLowerCase().replace('-', '')}`}>{p.status}</span></Link>)}{query&&matches.length===0&&<p className="muted-copy">No matching patient records.</p>}</div></section></div></div>
+import { ScanInterface } from '@/components/scan-interface'
+import { getPatients } from '@/lib/patients'
+import { requirePageSession } from '@/lib/server-auth'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+export default async function ScanPage() {
+  await requirePageSession()
+  return <ScanInterface patients={await getPatients()} />
 }

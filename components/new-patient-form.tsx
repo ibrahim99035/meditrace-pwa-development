@@ -1,0 +1,76 @@
+'use client'
+
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useFieldArray, useForm } from 'react-hook-form'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { patientInputSchema, type PatientFormInput, type PatientInput } from '@/lib/patient-schema'
+
+const defaults: PatientFormInput = {
+  fullName: '', age: 18, dob: '', sex: 'Female', bloodType: 'O+', phone: '', email: '',
+  address: { street: '', city: '', country: 'EG' }, allergies: [], chronicConditions: [], medications: [], insurance: { provider: '', policyNumber: '', coverage: '', validUntil: '' }, emergencyContact: { name: '', relation: '', phone: '' }, wristbandId: '',
+}
+
+export function NewPatientForm() {
+  const router = useRouter()
+  const [online, setOnline] = useState(true)
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const form = useForm<PatientFormInput, unknown, PatientInput>({ resolver: zodResolver(patientInputSchema), defaultValues: defaults })
+  const allergies = useFieldArray({ control: form.control, name: 'allergies' })
+  const medications = useFieldArray({ control: form.control, name: 'medications' })
+
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine)
+    update()
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update) }
+  }, [])
+
+  const submit = form.handleSubmit(async (values) => {
+    if (!navigator.onLine) { setOnline(false); setMessage('An internet connection is required to save new patient records. Your information has not been queued or stored offline.'); return }
+    setBusy(true)
+    setMessage('')
+    try {
+      const response = await fetch('/api/patients', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values), cache: 'no-store' })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'The record could not be saved.')
+      router.push(`/patients/${result.id}`)
+      router.refresh()
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'The record could not be saved.')
+    } finally {
+      setBusy(false)
+    }
+  })
+
+  const fieldError = (name: keyof PatientFormInput) => form.formState.errors[name]?.message?.toString()
+  return <form className="patient-form" onSubmit={submit}>
+    <p className="form-notice">Demo only: do not enter real patient data.</p>
+    {!online && <p className="form-notice" role="status">Online connection required to create a patient. Nothing will be saved offline.</p>}
+    <label>Full name<input {...form.register('fullName')}/>{fieldError('fullName') && <small className="auth-error">{fieldError('fullName')}</small>}</label>
+    <label>Age<input type="number" min="0" max="120" {...form.register('age', { valueAsNumber: true })}/></label>
+    <label>Date of birth<input type="date" {...form.register('dob')}/></label>
+    <label>Sex<select {...form.register('sex')}><option>Female</option><option>Male</option><option>Non-binary</option></select></label>
+    <label>Blood type<select {...form.register('bloodType')}><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
+    <label>Phone<input type="tel" autoComplete="tel" {...form.register('phone')}/></label>
+    <label>Email<input type="email" autoComplete="email" {...form.register('email')}/></label>
+    <label>Street address<input {...form.register('address.street')}/></label>
+    <label>City<input {...form.register('address.city')}/></label>
+    <label>Country<input {...form.register('address.country')}/></label>
+    <label>Wristband ID<input {...form.register('wristbandId')} maxLength={80}/></label>
+    <label>Insurance provider<input {...form.register('insurance.provider')}/></label>
+    <label>Policy number<input {...form.register('insurance.policyNumber')}/></label>
+    <label>Coverage plan<input {...form.register('insurance.coverage')}/></label>
+    <label>Coverage valid until<input type="date" {...form.register('insurance.validUntil')}/></label>
+    <label>Emergency contact<input {...form.register('emergencyContact.name')}/></label>
+    <label>Contact relation<input {...form.register('emergencyContact.relation')}/></label>
+    <label>Contact phone<input type="tel" {...form.register('emergencyContact.phone')}/></label>
+    <label className="form-wide">Chronic conditions (one per line)<textarea rows={3} onChange={(event) => form.setValue('chronicConditions', event.target.value.split('\n').map((item) => item.trim()).filter(Boolean), { shouldValidate: true })}/></label>
+    <fieldset className="form-wide"><legend>Allergies</legend><div className="form-list">{allergies.fields.map((field, index) => <div className="form-row" key={field.id}><label>Allergy name<input {...form.register(`allergies.${index}.name`)}/></label><label>Drug class<input {...form.register(`allergies.${index}.drugClass`)}/></label><button type="button" className="button button-quiet" onClick={() => allergies.remove(index)}>Remove</button></div>)}</div><button type="button" className="button button-quiet" onClick={() => allergies.append({ name: '', drugClass: '' })}>Add allergy</button></fieldset>
+    <fieldset className="form-wide"><legend>Medication orders</legend><div className="form-list">{medications.fields.map((field, index) => <div className="form-row" key={field.id}><label>Medication<input {...form.register(`medications.${index}.name`)}/></label><label>Dose<input {...form.register(`medications.${index}.dose`)}/></label><label>Frequency<input {...form.register(`medications.${index}.frequency`)}/></label><button type="button" className="button button-quiet" onClick={() => medications.remove(index)}>Remove</button></div>)}</div><button type="button" className="button button-quiet" onClick={() => medications.append({ name: '', dose: '', frequency: '' })}>Add medication</button></fieldset>
+    {message && <p className="auth-error form-wide" role="alert">{message}</p>}
+    <div className="form-actions"><button className="button button-primary" disabled={busy || !online} type="submit">{busy ? 'Saving…' : 'Create patient'}</button><button className="button button-quiet" type="button" onClick={() => router.back()}>Cancel</button></div>
+  </form>
+}

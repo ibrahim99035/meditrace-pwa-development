@@ -1,9 +1,11 @@
 import { Faker, en } from '@faker-js/faker'
 
 export type PatientStatus = 'Active' | 'Follow-up' | 'Critical' | 'Discharged'
+export type PatientAllergy = string | { name: string; drugClass?: string }
 export type Patient = {
   id: string; fullName: string; age: number; dob: string; sex: 'Female' | 'Male' | 'Non-binary'; bloodType: string; phone: string; email: string
-  address: { street: string; city: string; country: string }; allergies: string[]; chronicConditions: string[]
+  address: { street: string; city: string; country: string }; allergies: PatientAllergy[]; chronicConditions: string[]
+  isNew?: boolean; wristbandId?: string
   medications: { name: string; dose: string; frequency: string }[]
   vitalsHistory: { date: string; bloodPressure: string; heartRate: number; temperatureC: number; spo2: number; weightKg: number }[]
   recentVisits: { date: string; doctor: string; department: string; notes: string }[]

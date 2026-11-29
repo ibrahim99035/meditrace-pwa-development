@@ -1,8 +1,8 @@
-const CACHE = 'meditrace-v2'
-const SHELL = ['/', '/patients', '/print', '/scan', '/manifest.webmanifest']
+const CACHE = 'meditrace-static-v3'
+const STATIC_SHELL = ['/offline', '/manifest.webmanifest', '/icon.svg']
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()))
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(STATIC_SHELL)).then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (event) => {
@@ -13,23 +13,29 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'CLEAR_PRIVATE_CACHE') {
+    event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith('meditrace-')).map((key) => caches.delete(key)))))
+  }
+})
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return
   const url = new URL(event.request.url)
   if (url.origin !== self.location.origin) return
 
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached
-      return fetch(event.request)
-        .then(async (response) => {
-          if (response.ok && response.type === 'basic') {
-            const cache = await caches.open(CACHE)
-            await cache.put(event.request, response.clone())
-          }
-          return response
-        })
-        .catch(() => caches.match('/'))
-    }),
-  )
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/patients') || url.pathname === '/' || url.pathname === '/print' || url.pathname === '/scan') {
+    event.respondWith(fetch(event.request).catch(() => caches.match('/offline')))
+    return
+  }
+
+  if (url.pathname.startsWith('/_next/static/') || url.pathname === '/manifest.webmanifest' || url.pathname === '/icon.svg') {
+    event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request).then(async (response) => {
+      if (response.ok && response.type === 'basic') await (await caches.open(CACHE)).put(event.request, response.clone())
+      return response
+    })))
+    return
+  }
+
+  if (event.request.mode === 'navigate') event.respondWith(fetch(event.request).catch(() => caches.match('/offline')))
 })
