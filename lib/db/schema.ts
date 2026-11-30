@@ -62,6 +62,6 @@ export const meditracePatients = pgTable('meditrace_patients', {
 
 export const meditraceRateLimits = pgTable('meditrace_rate_limits', {
   key: text('key').primaryKey(),
-  count: integer('count').notNull().default(0),
-  resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
+  windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
+  hits: integer('hits').notNull().default(0),
 })

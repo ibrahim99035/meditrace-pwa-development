@@ -4,19 +4,19 @@ import { meditraceRateLimits } from '@/lib/db/schema'
 
 export async function consumeRateLimit(key: string, maximum: number, windowMs: number) {
   const now = new Date()
-  const resetAt = new Date(now.getTime() + windowMs)
+  const windowThreshold = new Date(now.getTime() - windowMs)
   const [result] = await db
     .insert(meditraceRateLimits)
-    .values({ key, count: 1, resetAt })
+    .values({ key, hits: 1, windowStart: now })
     .onConflictDoUpdate({
       target: meditraceRateLimits.key,
       set: {
-        count: sql`CASE WHEN ${meditraceRateLimits.resetAt} <= ${now} THEN 1 ELSE ${meditraceRateLimits.count} + 1 END`,
-        resetAt: sql`CASE WHEN ${meditraceRateLimits.resetAt} <= ${now} THEN ${resetAt} ELSE ${meditraceRateLimits.resetAt} END`,
+        hits: sql`CASE WHEN ${meditraceRateLimits.windowStart} <= ${windowThreshold} THEN 1 ELSE ${meditraceRateLimits.hits} + 1 END`,
+        windowStart: sql`CASE WHEN ${meditraceRateLimits.windowStart} <= ${windowThreshold} THEN ${now} ELSE ${meditraceRateLimits.windowStart} END`,
       },
     })
-    .returning({ count: meditraceRateLimits.count })
-  return (result?.count ?? maximum + 1) <= maximum
+    .returning({ hits: meditraceRateLimits.hits })
+  return (result?.hits ?? maximum + 1) <= maximum
 }
 
 export function getRequestAddress(request: Request) {

@@ -62,6 +62,6 @@ CREATE INDEX IF NOT EXISTS meditrace_patients_wristband_idx ON public.meditrace_
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS public.meditrace_rate_limits (
   key text PRIMARY KEY NOT NULL,
-  count integer NOT NULL DEFAULT 0,
-  reset_at timestamptz NOT NULL
+  window_start timestamptz NOT NULL,
+  hits integer NOT NULL DEFAULT 0
 );
