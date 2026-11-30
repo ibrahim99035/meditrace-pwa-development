@@ -45,13 +45,25 @@ export function NewPatientForm() {
     }
   })
 
+  const dobField = form.register('dob')
+  const updateAgeFromDob = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const [year, month, day] = event.currentTarget.value.split('-').map(Number)
+    dobField.onChange(event)
+    if (!year || !month || !day) return
+
+    const today = new Date()
+    let age = today.getFullYear() - year
+    if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age -= 1
+    form.setValue('age', Math.max(0, age), { shouldDirty: true, shouldValidate: true })
+  }
+
   const fieldError = (name: keyof PatientFormInput) => form.formState.errors[name]?.message?.toString()
   return <form className="patient-form" onSubmit={submit}>
     <p className="form-notice">Demo only: do not enter real patient data.</p>
     {!online && <p className="form-notice" role="status">Online connection required to create a patient. Nothing will be saved offline.</p>}
     <label>Full name<input {...form.register('fullName')}/>{fieldError('fullName') && <small className="auth-error">{fieldError('fullName')}</small>}</label>
-    <label>Age<input type="number" min="0" max="120" {...form.register('age', { valueAsNumber: true })}/></label>
-    <label>Date of birth<input type="date" {...form.register('dob')}/></label>
+    <label>Age<input type="number" min="0" max="120" readOnly aria-describedby="age-help" {...form.register('age', { valueAsNumber: true })}/><small id="age-help">Calculated from date of birth.</small></label>
+    <label>Date of birth<input type="date" max={new Date().toISOString().slice(0, 10)} {...dobField} onChange={updateAgeFromDob}/></label>
     <label>Sex<select {...form.register('sex')}><option>Female</option><option>Male</option><option>Non-binary</option></select></label>
     <label>Blood type<select {...form.register('bloodType')}><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
     <label>Phone<input type="tel" autoComplete="tel" {...form.register('phone')}/></label>
