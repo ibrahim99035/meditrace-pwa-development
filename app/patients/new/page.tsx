@@ -1,0 +1,12 @@
+import Link from 'next/link'
+import { ArrowLeft } from 'lucide-react'
+import { NewPatientForm } from '@/components/new-patient-form'
+import { requirePageSession } from '@/lib/server-auth'
+
+export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
+
+export default async function NewPatientPage() {
+  await requirePageSession()
+  return <div className="patients-page"><Link className="back-link" href="/patients"><ArrowLeft size={15}/> Back to patients</Link><div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/>NEW RECORD</div><h1>Add a patient</h1><p>Create a patient record for your care team.</p></div></div><section className="panel"><NewPatientForm/></section></div>
+}
