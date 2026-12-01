@@ -1,0 +1,52 @@
+'use client'
+
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { HeartPulse } from 'lucide-react'
+import type { Patient } from '@/lib/data/types'
+
+type VitalsPanelProps = { patient: Patient }
+
+export function VitalsPanel({ patient }: VitalsPanelProps) {
+  const latest = patient.vitalsHistory.at(-1)
+  return (
+    <section className="panel detail-section" aria-labelledby="vitals-title">
+      <div className="section-title">
+        <div>
+          <span className="section-icon teal"><HeartPulse size={17} /></span>
+          <div>
+            <h2 id="vitals-title">Vitals trend</h2>
+            <p>Measurements over the past 12 months</p>
+          </div>
+        </div>
+        <span className="vital-unit">BLOOD PRESSURE</span>
+      </div>
+      {patient.vitalsHistory.length ? (
+        <>
+          <div className="vitals-chart">
+            <ResponsiveContainer width="100%" height={220}>
+              <LineChart
+                data={patient.vitalsHistory.map((r) => ({ month: r.date.slice(0, 7), systolic: Number(r.bloodPressure.split('/')[0]), diastolic: Number(r.bloodPressure.split('/')[1]) }))}
+                margin={{ top: 12, right: 8, left: -22, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#edf1f3" />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: '#9aa3af', fontSize: 10 }} />
+                <YAxis domain={[50, 180]} axisLine={false} tickLine={false} tick={{ fill: '#9aa3af', fontSize: 10 }} />
+                <Tooltip />
+                <Line type="monotone" dataKey="systolic" stroke="#29ad9c" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
+                <Line type="monotone" dataKey="diastolic" stroke="#8bcfc4" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="vital-summary">
+            <div><span>Latest BP</span><strong>{latest?.bloodPressure}<small> mmHg</small></strong></div>
+            <div><span>Heart rate</span><strong>{latest?.heartRate}<small> bpm</small></strong></div>
+            <div><span>SpO₂</span><strong>{latest?.spo2}<small>%</small></strong></div>
+            <div><span>Weight</span><strong>{latest?.weightKg}<small> kg</small></strong></div>
+          </div>
+        </>
+      ) : (
+        <p className="muted-copy">No vitals recorded yet.</p>
+      )}
+    </section>
+  )
+}

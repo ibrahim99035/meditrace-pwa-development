@@ -3,6 +3,13 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { account, session, user, verification } from '@/lib/db/schema'
 import { db } from '@/lib/db'
 
+function extraOrigins() {
+  return (process.env.EXTRA_TRUSTED_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => /^https?:\/\//.test(origin) || origin === 'capacitor://localhost')
+}
+
 const trustedOrigins = [
   ...(process.env.NODE_ENV === 'development'
     ? [
@@ -19,6 +26,7 @@ const trustedOrigins = [
         ...(process.env.VERCEL_PROJECT_PRODUCTION_URL ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`] : []),
       ]
     : []),
+  ...extraOrigins(),
 ]
 
 export const auth = betterAuth({
@@ -42,11 +50,11 @@ export const auth = betterAuth({
     },
   },
   session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
-  ...(process.env.NODE_ENV === 'development'
-    ? {
-        advanced: {
-          defaultCookieAttributes: { sameSite: 'none' as const, secure: true },
-        },
-      }
-    : {}),
+  advanced: {
+    useSecureCookies: process.env.NODE_ENV === 'production',
+    defaultCookieAttributes:
+      process.env.NODE_ENV === 'development'
+        ? { sameSite: 'none' as const, secure: true }
+        : { sameSite: 'lax' as const, secure: true },
+  },
 })

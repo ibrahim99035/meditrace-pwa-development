@@ -1,22 +1,35 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getSessionCookie } from 'better-auth/cookies'
 
 const publicPaths = ['/login', '/offline']
-const publicPrefixes = ['/api/auth/']
+const publicPrefixes = ['/api/auth/', '/api/assetlinks']
+
+function isStatic(pathname: string): boolean {
+  return /\.(svg|png|jpg|jpeg|gif|ico|webp|css|js|woff2?|ttf|otf|eot|map|json|xml|txt)$/i.test(pathname)
+}
+
+function isExcluded(pathname: string): boolean {
+  return (
+    pathname.startsWith('/.well-known/') ||
+    pathname.startsWith('/icons/') ||
+    pathname === '/offline' ||
+    publicPrefixes.some((prefix) => pathname.startsWith(prefix)) ||
+    isStatic(pathname)
+  )
+}
 
 export function middleware(request: NextRequest) {
-  const { pathname, search } = request.nextUrl
-  if (publicPaths.includes(pathname) || publicPrefixes.some((prefix) => pathname.startsWith(prefix))) return NextResponse.next()
+  const { pathname } = request.nextUrl
 
-  const hasSession = Boolean(
-    request.cookies.get('better-auth.session_token')?.value ||
-    request.cookies.get('__Secure-better-auth.session_token')?.value ||
-    request.cookies.get('better-auth.session_data')?.value,
-  )
-  if (hasSession) return NextResponse.next()
+  if (publicPaths.includes(pathname) || isExcluded(pathname)) return NextResponse.next()
+
+  const sessionCookie = getSessionCookie(request)
+  if (sessionCookie) return NextResponse.next()
+
   if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const login = new URL('/login', request.url)
-  login.searchParams.set('callbackUrl', `${pathname}${search}`)
+  login.searchParams.set('callbackUrl', `${pathname}${request.nextUrl.search}`)
   return NextResponse.redirect(login)
 }
 

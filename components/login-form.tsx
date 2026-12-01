@@ -33,7 +33,6 @@ export function LoginForm() {
     {error && <p className="auth-error" role="alert">{error}</p>}
     <button className="button button-primary" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
   </form>
-  {process.env.NODE_ENV !== 'production' && <aside className="demo-credentials"><strong>Development demo accounts</strong><span>Admin: admin@meditrace.test / MediTraceDemo2026!</span><span>Nurse: nurse@meditrace.test / MediTraceDemo2026!</span><small>Run the seed-users script once to create them.</small></aside>}
   <p className="form-notice">Demo only: do not enter real patient data.</p></section></main>
 }
 

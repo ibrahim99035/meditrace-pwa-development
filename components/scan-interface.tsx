@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Camera, CameraOff, FileImage, QrCode, Search, ShieldCheck } from 'lucide-react'
-import type { Patient } from '@/lib/data/patients'
+import type { PatientSummary } from '@/lib/data/types'
 
 type CodeDetector = { detect: (source: HTMLVideoElement | HTMLImageElement) => Promise<Array<{ rawValue?: string }>> }
 type CodeDetectorConstructor = new (options: { formats: string[] }) => CodeDetector
@@ -25,7 +25,7 @@ function cameraMessage(state: CameraState) {
   return 'The camera could not start. Use Take photo or enter a patient ID or wristband ID.'
 }
 
-export function ScanInterface({ patients }: { patients: Patient[] }) {
+export function ScanInterface({ patients }: { patients: PatientSummary[] }) {
   const video = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
   const readerControls = useRef<{ stop: () => void } | null>(null)

@@ -1,5 +1,6 @@
+import { sql } from 'drizzle-orm'
 import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
-import type { Patient } from '@/lib/data/patients'
+import type { Patient } from '@/lib/data/types'
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -58,6 +59,58 @@ export const meditracePatients = pgTable('meditrace_patients', {
 }, (table) => [
   index('meditrace_patients_created_at_idx').on(table.createdAt),
   index('meditrace_patients_wristband_idx').on(table.wristbandId),
+  uniqueIndex('meditrace_patients_wristband_normalized_key')
+    .on(sql`lower(btrim(${table.wristbandId}))`)
+    .where(sql`${table.wristbandId} is not null`),
+])
+
+export const meditraceOrders = pgTable('meditrace_orders', {
+  id: text('id').primaryKey(),
+  patientId: text('patient_id').notNull().references(() => meditracePatients.id, { onDelete: 'cascade' }),
+  drugName: text('drug_name').notNull(),
+  genericName: text('generic_name').notNull().default(''),
+  drugClass: text('drug_class').notNull().default('Unspecified'),
+  dose: text('dose').notNull(),
+  route: text('route').notNull().default('PO'),
+  frequency: text('frequency').notNull(),
+  scheduledTime: timestamp('scheduled_time', { withTimezone: true }).notNull(),
+  prescriber: text('prescriber').notNull().default('Care team'),
+  status: text('status').notNull().default('pending'),
+  createdBy: text('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('meditrace_orders_patient_idx').on(table.patientId),
+  index('meditrace_orders_status_idx').on(table.status),
+])
+
+export const meditraceVerifications = pgTable('meditrace_verifications', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  patientId: text('patient_id').notNull(),
+  scannedWristband: text('scanned_wristband'),
+  orderId: text('order_id').notNull(),
+  result: text('result').notNull(),
+  alertCodes: jsonb('alert_codes').$type<string[]>().notNull().default([]),
+  overrideReason: text('override_reason'),
+  rights: jsonb('rights').$type<Record<string, boolean>>().notNull().default({}),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('meditrace_verifications_created_at_idx').on(table.createdAt),
+  index('meditrace_verifications_user_idx').on(table.userId),
+  index('meditrace_verifications_patient_idx').on(table.patientId),
+])
+
+export const meditraceAuditLog = pgTable('meditrace_audit_log', {
+  id: text('id').primaryKey(),
+  userId: text('user_id'),
+  action: text('action').notNull(),
+  entity: text('entity').notNull(),
+  entityId: text('entity_id'),
+  ip: text('ip'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('meditrace_audit_log_created_at_idx').on(table.createdAt),
+  index('meditrace_audit_log_user_idx').on(table.userId),
 ])
 
 export const meditraceRateLimits = pgTable('meditrace_rate_limits', {

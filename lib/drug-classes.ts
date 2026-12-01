@@ -1,0 +1,134 @@
+export type ResolvedDrug = {
+  name: string
+  normalized: string
+  drugClass: string
+}
+
+/**
+ * A deliberately conservative class map. Any drug that is not listed is
+ * treated as UNKNOWN_DRUG by the verifier rather than being assumed safe.
+ */
+export const DRUG_CLASS_MAP: Record<string, string> = {
+  amoxicillin: 'Penicillins',
+  'amoxicillin clavulanate': 'Penicillins',
+  ampicillin: 'Penicillins',
+  'penicillin g': 'Penicillins',
+  'penicillin v': 'Penicillins',
+  piperacillin: 'Penicillins',
+  'piperacillin tazobactam': 'Penicillins',
+  cephalexin: 'Cephalosporins',
+  cefazolin: 'Cephalosporins',
+  ceftriaxone: 'Cephalosporins',
+  cefuroxime: 'Cephalosporins',
+  cefepime: 'Cephalosporins',
+  meropenem: 'Carbapenems',
+  imipenem: 'Carbapenems',
+  ertapenem: 'Carbapenems',
+  azithromycin: 'Macrolides',
+  clarithromycin: 'Macrolides',
+  erythromycin: 'Macrolides',
+  ciprofloxacin: 'Fluoroquinolones',
+  levofloxacin: 'Fluoroquinolones',
+  moxifloxacin: 'Fluoroquinolones',
+  doxycycline: 'Tetracyclines',
+  tetracycline: 'Tetracyclines',
+  minocycline: 'Tetracyclines',
+  metronidazole: 'Nitroimidazoles',
+  'sulfamethoxazole trimethoprim': 'Sulfonamides',
+  'trimethoprim sulfamethoxazole': 'Sulfonamides',
+  sulfasalazine: 'Sulfonamides',
+  vancomycin: 'Glycopeptides',
+  gentamicin: 'Aminoglycosides',
+  tobramycin: 'Aminoglycosides',
+  clindamycin: 'Lincosamides',
+  linezolid: 'Oxazolidinones',
+  nitrofurantoin: 'Nitrofurans',
+  amlodipine: 'Calcium channel blockers',
+  lisinopril: 'ACE inhibitors',
+  ramipril: 'ACE inhibitors',
+  losartan: 'Angiotensin receptor blockers',
+  metoprolol: 'Beta blockers',
+  atenolol: 'Beta blockers',
+  furosemide: 'Loop diuretics',
+  hydrochlorothiazide: 'Thiazide diuretics',
+  atorvastatin: 'Statins',
+  simvastatin: 'Statins',
+  rosuvastatin: 'Statins',
+  metformin: 'Biguanides',
+  glipizide: 'Sulfonylureas',
+  insulin: 'Insulins',
+  levothyroxine: 'Thyroid hormones',
+  omeprazole: 'Proton pump inhibitors',
+  pantoprazole: 'Proton pump inhibitors',
+  albuterol: 'Beta-2 agonists',
+  salbutamol: 'Beta-2 agonists',
+  cetirizine: 'Antihistamines',
+  loratadine: 'Antihistamines',
+  diphenhydramine: 'Antihistamines',
+  acetaminophen: 'Analgesics',
+  paracetamol: 'Analgesics',
+  ibuprofen: 'NSAIDs',
+  naproxen: 'NSAIDs',
+  aspirin: 'Salicylates',
+  morphine: 'Opioids',
+  oxycodone: 'Opioids',
+  tramadol: 'Opioids',
+  ondansetron: 'Antiemetics',
+  warfarin: 'Anticoagulants',
+  apixaban: 'Anticoagulants',
+  rivaroxaban: 'Anticoagulants',
+  enoxaparin: 'Anticoagulants',
+}
+
+/**
+ * Cross-reactivity is intentionally coarse. "possible" generates a warning
+ * that requires a human decision; it is never treated as safe.
+ */
+export const CROSS_REACTIVITY: Record<string, Array<{ drugClass: string; likelihood: 'possible' }>> = {
+  Penicillins: [
+    { drugClass: 'Cephalosporins', likelihood: 'possible' },
+    { drugClass: 'Carbapenems', likelihood: 'possible' },
+  ],
+  Cephalosporins: [{ drugClass: 'Penicillins', likelihood: 'possible' }],
+  Sulfonamides: [{ drugClass: 'Sulfonylureas', likelihood: 'possible' }],
+  NSAIDs: [{ drugClass: 'Salicylates', likelihood: 'possible' }],
+}
+
+const DOSE_WORDS = new Set([
+  'mg', 'mcg', 'g', 'ml', 'unit', 'units', 'iu', 'tablet', 'tablets', 'capsule', 'capsules',
+  'inhaler', 'injection', 'oral', 'once', 'twice', 'daily', 'as', 'needed', 'morning', 'night',
+])
+
+export function normalizeDrugName(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter((word) => !DOSE_WORDS.has(word) && !/^\d+$/.test(word))
+    .join(' ')
+    .trim()
+}
+
+/** Resolves "Amoxicillin 500 mg" to the Amoxicillin class entry. */
+export function resolveDrug(name: string): ResolvedDrug | null {
+  const normalized = normalizeDrugName(name)
+  if (!normalized) return null
+
+  if (DRUG_CLASS_MAP[normalized]) return { name, normalized, drugClass: DRUG_CLASS_MAP[normalized] }
+
+  const words = normalized.split(' ').filter((word) => !DOSE_WORDS.has(word) && !/^\d+$/.test(word))
+  for (let length = Math.min(4, words.length); length > 0; length -= 1) {
+    const candidate = words.slice(0, length).join(' ')
+    if (DRUG_CLASS_MAP[candidate]) return { name, normalized: candidate, drugClass: DRUG_CLASS_MAP[candidate] }
+  }
+
+  return null
+}
+
+export function isSameDrugClass(left: string | undefined, right: string | undefined): boolean {
+  if (!left || !right) return false
+  return left.trim().toLowerCase() === right.trim().toLowerCase()
+}

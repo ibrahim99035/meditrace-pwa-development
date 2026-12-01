@@ -1,20 +1,49 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, ArrowUpRight, CalendarDays, ChevronRight, ClipboardList, Heart, Mail, MapPin, Phone, QrCode, ShieldCheck } from 'lucide-react'
-import { getPatientById } from '@/lib/patients'
-import { patients } from '@/lib/data/patients'
+import { getPatientDetail } from '@/lib/patients'
 import { requirePageSession } from '@/lib/server-auth'
-import { VitalsChart } from '@/components/vitals-chart'
-import { MedicationReview } from '@/components/medication-review'
-export function generateStaticParams(){return patients.map(patient=>({id:patient.id}))}
-export const dynamicParams = true
+import { ProfileHeader } from '@/components/patient/profile-header'
+import { HealthOverview } from '@/components/patient/health-overview'
+import { VitalsPanel } from '@/components/patient/vitals-panel'
+import { OrdersPanel } from '@/components/patient/orders-panel'
+import { LabsPanel } from '@/components/patient/labs-panel'
+import { VisitsPanel } from '@/components/patient/visits-panel'
+import { InsuranceCard } from '@/components/patient/insurance-card'
+import { EmergencyCard } from '@/components/patient/emergency-card'
+
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-export default async function PatientDetail({params}:{params:Promise<{id:string}>}) { await requirePageSession(); const {id}=await params; const p=await getPatientById(id); if(!p)notFound(); const initials=p.fullName.split(' ').map(n=>n[0]).slice(0,2).join('')
- return <div className="detail-page"><Link className="back-link" href="/patients"><ArrowLeft size={15}/> Back to patients</Link><section className="profile-panel"><div className="profile-cover"><span className="cover-orb orb-one"/><span className="cover-orb orb-two"/></div><div className="profile-main"><div className="profile-avatar-large">{initials}</div><div className="profile-identity"><div className="profile-name-row"><h1>{p.fullName}{p.isNew&&<span className="new-record-badge">New</span>}</h1><span className={`status-pill ${p.status.toLowerCase().replace('-', '')}`}>{p.status}</span></div><p>{p.id} <span>·</span> {p.age} years old <span>·</span> {p.sex}</p><div className="profile-contact"><span><MapPin size={14}/>{p.address.city}, {p.address.country}</span><span><Phone size={14}/>{p.phone}</span><span><Mail size={14}/>{p.email}</span></div></div><div className="profile-actions"><MedicationReview medications={p.medications} allergies={p.allergies} patientId={p.id}/><Link className="button button-primary qr-cta" href={`/patients/${p.id}/qr`}><QrCode size={16}/> Patient QR code</Link></div></div><div className="profile-facts"><div><span>Blood type</span><strong>{p.bloodType}</strong></div><div><span>Date of birth</span><strong>{new Date(p.dob+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</strong></div><div><span>Registered</span><strong>{p.isNew?'New record':'2021'}</strong></div><div><span>Primary department</span><strong>{p.recentVisits[0]?.department ?? 'Not assigned'}</strong></div></div></section>
- <div className="detail-layout"><div className="detail-main-column"><section className="panel detail-section"><div className="section-title"><div><span className="section-icon"><Heart size={17}/></span><div><h2>Health overview</h2><p>Conditions and allergies</p></div></div><span className="subtle-label">UPDATED TODAY</span></div><div className="health-block"><h3>Chronic conditions</h3><div className="chip-list">{p.chronicConditions.length?p.chronicConditions.map(c=><span className="condition-chip" key={c}>{c}</span>):<span className="muted-copy">No known chronic conditions</span>}</div></div><div className="health-block"><h3>Allergies</h3><div className="chip-list">{p.allergies.length?p.allergies.map(c=>{const name=typeof c==='string'?c:c.name;return <span className="allergy-chip" key={name}>{name}{typeof c!=='string'&&c.drugClass&&<small> · {c.drugClass}</small>}</span>}):<span className="muted-copy">No known allergies</span>}</div></div></section>
- <section className="panel detail-section"><div className="section-title"><div><span className="section-icon teal"><Heart size={17}/></span><div><h2>Vitals trend</h2><p>Measurements over the past 12 months</p></div></div><span className="vital-unit">BLOOD PRESSURE</span></div>{p.vitalsHistory.length?<VitalsChart readings={p.vitalsHistory}/>:<p className="muted-copy">No vitals recorded yet.</p>}<div className="vital-summary"><div><span>Latest BP</span><strong>{p.vitalsHistory.at(-1)?.bloodPressure}<small> mmHg</small></strong></div><div><span>Heart rate</span><strong>{p.vitalsHistory.at(-1)?.heartRate}<small> bpm</small></strong></div><div><span>SpO₂</span><strong>{p.vitalsHistory.at(-1)?.spo2}<small>%</small></strong></div><div><span>Weight</span><strong>{p.vitalsHistory.at(-1)?.weightKg}<small> kg</small></strong></div></div></section>
- <section className="panel detail-section"><div className="section-title"><div><span className="section-icon amber"><ClipboardList size={17}/></span><div><h2>Current medications</h2><p>{p.medications.length} active prescriptions</p></div></div></div><div className="med-list">{p.medications.length?p.medications.map(m=><div className="med-row" key={m.name}><span className="med-icon">Rx</span><span><strong>{m.name}</strong><small>{m.dose}</small></span><span className="med-frequency">{m.frequency}</span></div>):<p className="muted-copy">No medication orders recorded.</p>}</div></section>
- <section className="panel detail-section"><div className="section-title"><div><span className="section-icon violet"><ClipboardList size={17}/></span><div><h2>Recent lab results</h2><p>Latest recorded lab values</p></div></div><button className="text-link">All results <ChevronRight size={14}/></button></div><div className="lab-list">{p.labResults.length?p.labResults.slice(0,5).map(l=><div className="lab-row" key={l.name}><span><strong>{l.name}</strong><small>{new Date(l.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</small></span><strong>{l.value} <small>{l.unit}</small></strong><span className={`lab-flag ${l.flag}`}>{l.flag}</span></div>):<p className="muted-copy">No lab results recorded.</p>}</div></section></div>
- <aside className="detail-aside"><section className="panel aside-card"><div className="aside-heading"><span className="section-icon"><CalendarDays size={16}/></span><div><h2>Recent visits</h2><p>Patient care timeline</p></div></div><div className="timeline">{p.recentVisits.length?p.recentVisits.slice(0,4).map((v,i)=><div className="timeline-item" key={`${v.date}-${i}`}><span className="timeline-dot"/><time>{new Date(v.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</time><strong>{v.department}</strong><span>{v.doctor}</span><small>{v.notes}</small></div>):<p className="muted-copy">No visits recorded yet.</p>}</div><button className="timeline-more">View visit history <ArrowUpRight size={14}/></button></section><section className="panel aside-card"><div className="aside-heading"><span className="section-icon blue"><ShieldCheck size={17}/></span><div><h2>Insurance details</h2><p>Coverage information</p></div></div><div className="info-pairs"><div><span>Provider</span><strong>{p.insurance.provider}</strong></div><div><span>Member ID</span><strong>{p.insurance.policyNumber}</strong></div><div><span>Plan</span><strong>{p.insurance.coverage}</strong></div><div><span>Valid through</span><strong>{p.insurance.validUntil}</strong></div></div></section><section className="panel aside-card"><div className="aside-heading"><span className="section-icon rose"><Heart size={16}/></span><div><h2>Emergency contact</h2><p>Primary contact on file</p></div></div><div className="emergency-card"><span className="contact-avatar">{p.emergencyContact.name.split(' ').map(n=>n[0]).slice(0,2).join('')}</span><div><strong>{p.emergencyContact.name}</strong><small>{p.emergencyContact.relation}</small></div><a href={`tel:${p.emergencyContact.phone}`} aria-label="Call emergency contact"><Phone size={16}/></a></div><p className="emergency-phone">{p.emergencyContact.phone}</p></section></aside></div><footer className="page-footer"><span>© 2026 MediTrace <span>·</span> Patient care, clearly.</span><span>Record last updated today</span></footer></div>
+
+export default async function PatientDetail({ params }: { params: Promise<{ id: string }> }) {
+  await requirePageSession()
+  const { id } = await params
+  const p = await getPatientDetail(id)
+  if (!p) notFound()
+
+  return (
+    <div className="detail-page">
+      <Link className="back-link" href="/patients">
+        <ArrowLeft size={15} /> Back to patients
+      </Link>
+      <ProfileHeader patient={p} />
+      <div className="detail-layout">
+        <div className="detail-main-column">
+          <HealthOverview patient={p} />
+          <VitalsPanel patient={p} />
+          <OrdersPanel patient={p} />
+          <LabsPanel patient={p} />
+        </div>
+        <aside className="detail-aside">
+          <VisitsPanel patient={p} />
+          <InsuranceCard patient={p} />
+          <EmergencyCard patient={p} />
+        </aside>
+      </div>
+      <footer className="page-footer">
+        <span>© 2026 MediTrace <span>·</span> Patient care, clearly.</span>
+        <span>Updated {new Date(p.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+      </footer>
+    </div>
+  )
 }
