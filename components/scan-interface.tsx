@@ -159,7 +159,10 @@ export function ScanInterface({ patients }: { patients: Patient[] }) {
     <div className="scan-layout">
       <section className="panel scanner-panel">
         <div className="scanner-heading"><span className="section-icon"><QrCode size={18}/></span><div><h2>QR code scanner</h2><p>Use your device camera to scan a code</p></div></div>
-        <div className={`camera-area ${active ? 'camera-active' : ''}`}>{active ? <><video ref={video} aria-label="Camera QR scanner" muted playsInline/><div className="scan-frame"><i/><i/><i/><i/></div><div className="camera-hint">Position the QR code inside the frame</div></> : <div className="camera-placeholder"><span><Camera size={28}/></span><strong>{cameraState === 'starting' ? 'Starting camera…' : 'Camera ready when you are'}</strong><small>Your camera is only used to scan MediTrace QR codes.</small></div>}</div>
+        <div className={`camera-area ${active ? 'camera-active' : ''}`}>
+          <video ref={video} aria-label="Camera QR scanner" muted playsInline/>
+          {active ? <><div className="scan-frame"><i/><i/><i/><i/></div><div className="camera-hint">Position the QR code inside the frame</div></> : <div className="camera-placeholder"><span><Camera size={28}/></span><strong>{cameraState === 'starting' ? 'Starting camera…' : 'Camera ready when you are'}</strong><small>Your camera is only used to scan MediTrace QR codes.</small></div>}
+        </div>
         {cameraState !== 'ready' && cameraState !== 'starting' && <p className="scan-error" role="status">{cameraMessage(cameraState)}</p>}
         <div className="qr-action-row scan-actions"><button className={`button ${active ? 'button-quiet' : 'button-primary'} scan-start`} onClick={active ? stopCamera : startCamera} disabled={cameraState === 'starting'}>{active ? <><CameraOff size={16}/> Stop camera</> : <><Camera size={16}/> Start camera</>}</button><label className="button button-quiet photo-button"><FileImage size={15}/> Take photo<input className="sr-only" type="file" accept="image/*" capture="environment" aria-label="Take or choose a QR code photo" onChange={(event) => decodePhoto(event.target.files?.[0])}/></label></div>
         {photoError && <p className="scan-error" role="alert">{photoError}</p>}
