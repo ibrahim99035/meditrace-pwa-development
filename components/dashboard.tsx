@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, CircleAlert, Clock3, HeartPulse, Plus, Sparkles, UsersRound } from 'lucide-react'
+import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, CircleAlert, ClipboardCheck, Clock3, HeartPulse, Plus, Sparkles, UsersRound } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Patient } from '@/lib/data/patients'
 
@@ -16,7 +16,7 @@ export function Dashboard({ patients }: { patients: Patient[] }) {
  const avgAge = Math.round(patients.reduce((sum,p)=>sum+p.age,0)/patients.length)
  const recent = [...patients].filter((patient)=>patient.recentVisits.length>0).sort((a,b)=>b.recentVisits[0].date.localeCompare(a.recentVisits[0].date)).slice(0,5)
  return <div className="dashboard-page">
-  <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/>{today}</div><h1>Good morning, Alex <Sparkles className="wave" size={18} aria-hidden="true"/></h1><p>Here&apos;s what&apos;s happening across your care team today.</p></div><div className="heading-actions"><button className="button button-quiet"><CalendarDays size={16}/> Last 30 days <ChevronDown size={14}/></button><Link className="button button-primary" href="/patients"><Plus size={17}/> Browse patients</Link></div></div>
+  <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/>{today}</div><h1>Good morning, Alex <Sparkles className="wave" size={18} aria-hidden="true"/></h1><p>Here&apos;s what&apos;s happening across your care team today.</p></div><div className="heading-actions"><button className="button button-quiet"><CalendarDays size={16}/> Last 30 days <ChevronDown size={14}/></button><Link className="button button-quiet" href="/patients"><Plus size={17}/> Browse patients</Link><Link className="button button-primary" href="/patients"><ClipboardCheck size={16}/> Review medications</Link></div></div>
   <section className="stat-grid" aria-label="Patient summary">
    <article className="stat-card"><div className="stat-top"><span className="stat-icon teal"><UsersRound size={18}/></span><span className="stat-trend positive"><ArrowUpRight size={14}/> 12.8%</span></div><span className="stat-label">Total patients</span><strong className="stat-value">{patients.length.toLocaleString()}</strong>{patients.some((patient)=>patient.isNew)&&<span className="new-record-badge">{patients.filter((patient)=>patient.isNew).length} New</span>}<span className="stat-foot">Across all care programs</span></article>
    <article className="stat-card"><div className="stat-top"><span className="stat-icon rose"><HeartPulse size={18}/></span><span className="stat-trend neutral">Needs attention</span></div><span className="stat-label">Critical patients</span><strong className="stat-value">{critical}</strong><span className="stat-foot">Requires immediate follow-up</span></article>
