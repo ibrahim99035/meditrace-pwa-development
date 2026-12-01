@@ -1,4 +1,4 @@
-import { lt, sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { meditraceRateLimits } from '@/lib/db/schema'
 
@@ -49,8 +49,3 @@ export function getRequestAddress(request: Request): string {
   return getClientIp(request)
 }
 
-export async function purgeExpiredRateLimits(olderThanMs = 24 * 60 * 60 * 1000) {
-  const threshold = new Date(Date.now() - olderThanMs)
-  const deleted = await db.delete(meditraceRateLimits).where(lt(meditraceRateLimits.windowStart, threshold)).returning({ key: meditraceRateLimits.key })
-  return deleted.length
-}
