@@ -21,7 +21,7 @@ export function MedicationReview({ medications, allergies, patientId }: Medicati
 
   return <>
     <button className="button button-quiet med-review-trigger" type="button" onClick={() => dialogRef.current?.showModal()}>
-      <ClipboardCheck size={15}/> Review prescriptions
+      <ClipboardCheck size={15}/> Review medications
     </button>
     <dialog
       className="med-review-dialog"
