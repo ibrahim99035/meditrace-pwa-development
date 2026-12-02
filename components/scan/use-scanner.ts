@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CameraError, cameraFailure, decodeImageFile, detectEngine, startNativeScan, startWebScan, type CameraFailure, type ScanEngine } from './engines'
+import { CameraError, cameraFailure, decodeImageFile, detectEngine, startNativeScan, startWebScan, type CameraFailure, type ScanEngine } from '@/lib/scan/engines'
 
 export function useScanner({ onCode }: { onCode: (raw: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null)
