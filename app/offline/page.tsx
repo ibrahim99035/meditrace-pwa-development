@@ -56,7 +56,7 @@ export default function OfflinePage() {
             <p>{selected.id} · {selected.age} years · {selected.sex}</p>
             <div className="profile-facts">
               <div><span>Blood type</span><strong>{selected.bloodType}</strong></div>
-              <div><span>City</span><strong>{selected.address.city}</strong></div>
+              <div><span>City</span><strong>{selected.address?.city ?? ''}</strong></div>
               <div><span>Status</span><strong>{selected.status}</strong></div>
               <div><span>Registered</span><strong>{formatDate(selected.registeredOn)}</strong></div>
               <div><span>Updated</span><strong>{formatDate(selected.updatedAt)}</strong></div>
