@@ -17,7 +17,7 @@ type AlertScreenProps = {
 }
 
 export function AlertScreen({ status, alerts, summary, requiresOverrideReason, overrideReason, setOverrideReason, canProceed, onProceed, onRescan }: AlertScreenProps) {
-  const { dir } = useLocale()
+  const { t, dir } = useLocale()
   const blocked = status === 'blocked'
   const warning = status === 'warning'
 

@@ -22,4 +22,4 @@ warnIfNotPooledUrl(connectionString)
 export const pool = new Pool({ connectionString, max: 1, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 10_000 })
 export const db = drizzle(pool, { schema })
 
-export type Tx = Parameters<typeof db.transaction>[0]
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]

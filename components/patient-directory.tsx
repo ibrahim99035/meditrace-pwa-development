@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDownUp, ArrowRight, ChevronDown, Download, LayoutGrid, List, Search, SlidersHorizontal, UsersRound } from 'lucide-react'
-import { bloodTypesList, departmentsList, type PatientStatus } from '@/lib/data/patients'
+import { bloodTypesList, departmentsList } from '@/lib/data/patients'
+import type { PatientStatus } from '@/lib/data/types'
 import type { PatientSummary } from '@/lib/data/types'
 
 const statuses: PatientStatus[] = ['Active','Follow-up','Critical','Discharged']

@@ -1,9 +1,10 @@
 'use client'
 
 import { useLocale } from '@/components/locale-provider'
+import type { VerifyMessageKey } from '@/lib/i18n/verify-messages'
 
 type RightsItem = {
-  key: string
+  key: VerifyMessageKey
   label: string
 }
 

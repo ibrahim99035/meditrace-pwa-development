@@ -14,7 +14,7 @@ export function useScanner({ onCode }: { onCode: (raw: string) => void }) {
   const [engine, setEngine] = useState<ScanEngine>(() => detectEngine())
 
   const stop = useCallback(() => {
-    stopRef.current?.stop()
+    stopRef.current?.()
     stopRef.current = null
     setActive(false)
   }, [])
@@ -30,7 +30,7 @@ export function useScanner({ onCode }: { onCode: (raw: string) => void }) {
   const handleDetectError = useCallback(() => {
     errorsRef.current += 1
     if (errorsRef.current >= 3) {
-      stopRef.current?.stop()
+      stopRef.current?.()
       stopRef.current = null
       setActive(false)
       setFailure('error')
@@ -72,7 +72,7 @@ export function useScanner({ onCode }: { onCode: (raw: string) => void }) {
   }, [handleCode])
 
   useEffect(() => () => {
-    stopRef.current?.stop()
+    stopRef.current?.()
     stopRef.current = null
   }, [])
 

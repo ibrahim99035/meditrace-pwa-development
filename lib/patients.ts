@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { meditracePatients } from '@/lib/db/schema'
 import { seedPatients } from '@/lib/data/patients'
 import { normalizeAllergies, normalizePatient, toPatientSummary, type Patient, type PatientSummary } from '@/lib/data/types'
-import { insertPatientOrders } from '@/lib/orders'
+import { getOrdersForPatient, insertPatientOrders } from '@/lib/orders'
 import { patientInputSchema, type PatientInput } from '@/lib/patient-schema'
 import { normalizeWristband } from '@/lib/wristband'
 

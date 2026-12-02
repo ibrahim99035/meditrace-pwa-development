@@ -142,8 +142,8 @@ describe('checkAllergies', () => {
     expect(drugClass).toBeNull()
   })
 
-  it('returns NO_ALLERGY_DATA when patient has no allergies', () => {
-    const { alerts, drugClass } = checkAllergies({ allergies: [] }, 'Amlodipine')
+  it('returns NO_ALLERGY_DATA when allergy data is missing', () => {
+    const { alerts, drugClass } = checkAllergies({ allergies: undefined }, 'Amlodipine')
     expect(alerts).toContain('NO_ALLERGY_DATA')
     expect(drugClass).toBe('Calcium channel blockers')
   })

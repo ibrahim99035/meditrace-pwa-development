@@ -2,17 +2,16 @@
 
 import { useRef } from 'react'
 import { AlertTriangle, ClipboardCheck, X } from 'lucide-react'
-import type { PatientAllergy } from '@/lib/data/patients'
+import type { Allergy } from '@/lib/data/types'
 
 type MedicationReviewProps = {
   medications: { name: string; dose: string; frequency: string }[]
-  allergies: PatientAllergy[]
+  allergies: Allergy[]
   patientId: string
 }
 
-function allergyLabel(allergy: PatientAllergy) {
-  if (typeof allergy === 'string') return { name: allergy, drugClass: '' }
-  return { name: allergy.name, drugClass: allergy.drugClass ?? '' }
+function allergyLabel(allergy: Allergy) {
+  return { name: allergy.substance, drugClass: allergy.drugClass }
 }
 
 export function MedicationReview({ medications, allergies, patientId }: MedicationReviewProps) {

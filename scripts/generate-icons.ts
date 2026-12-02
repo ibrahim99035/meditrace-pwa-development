@@ -6,10 +6,15 @@ const PUBLIC = join(process.cwd(), 'public')
 const ICON_SVG = join(PUBLIC, 'icon.svg')
 const ICONS_DIR = join(PUBLIC, 'icons')
 
-const SVG_SOURCE = await sharp(ICON_SVG).png().toBuffer()
+let svgSourcePromise: Promise<Buffer> | null = null
+
+function svgSource(): Promise<Buffer> {
+  svgSourcePromise ??= sharp(ICON_SVG).png().toBuffer()
+  return svgSourcePromise
+}
 
 async function render(size: number): Promise<Buffer> {
-  return sharp(SVG_SOURCE).resize(size, size, { fit: 'cover', background: { r: 247, g: 250, b: 249, alpha: 1 } }).png().toBuffer()
+  return sharp(await svgSource()).resize(size, size, { fit: 'cover', background: { r: 247, g: 250, b: 249, alpha: 1 } }).png().toBuffer()
 }
 
 function save(path: string, buffer: Buffer) {

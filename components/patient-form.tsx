@@ -13,9 +13,11 @@ const defaults: PatientFormInput = {
   address: { street: '', city: '', country: 'EG' }, allergies: [], chronicConditions: [], medications: [], insurance: { provider: '', policyNumber: '', coverage: '', validUntil: '' }, emergencyContact: { name: '', relation: '', phone: '' }, wristbandId: '',
 }
 
+type PatientFormPatient = Omit<PatientFormInput, 'bloodType'> & { id: string; bloodType: string }
+
 type PatientFormProps = {
   mode: PatientFormMode
-  patient?: PatientInput
+  patient?: PatientFormPatient
   onSuccess?: (id: string) => void
 }
 
@@ -26,7 +28,7 @@ export function PatientForm({ mode, patient, onSuccess }: PatientFormProps) {
   const [busy, setBusy] = useState(false)
   const form = useForm<PatientFormInput, unknown, PatientInput>({
     resolver: zodResolver(patientInputSchema),
-    defaultValues: patient ?? defaults,
+    defaultValues: (patient as unknown as PatientFormInput | undefined) ?? defaults,
   })
   const allergies = useFieldArray({ control: form.control, name: 'allergies' })
   const medications = useFieldArray({ control: form.control, name: 'medications' })

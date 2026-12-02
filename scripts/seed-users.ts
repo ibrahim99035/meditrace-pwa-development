@@ -1,5 +1,6 @@
 import { loadEnvConfig } from '@next/env'
 import { eq } from 'drizzle-orm'
+import { randomBytes } from 'node:crypto'
 import { assertSafeTarget } from '@/scripts/assert-safe-target'
 
 loadEnvConfig(process.cwd(), true)
@@ -21,7 +22,7 @@ async function main() {
   try {
     for (const demoUser of users) {
       const [existing] = await db.select({ id: user.id }).from(user).where(eq(user.email, demoUser.email)).limit(1)
-      const generatedPassword = crypto.randomBytes(18).toString('base64url')
+      const generatedPassword = randomBytes(18).toString('base64url')
 
       if (!existing) {
         if (!ALLOW_SEED_SIGNUP) {

@@ -69,7 +69,7 @@ export function checkPatientMatch(patient: Pick<Patient, 'id'>, order: Pick<Medi
   return patient.id !== order.patientId ? ['WRONG_PATIENT'] : []
 }
 
-export function checkAllergies(patient: Pick<Patient, 'allergies'>, drugName: string): { alerts: AlertCode[]; drugClass: string | null } {
+export function checkAllergies(patient: { allergies?: Allergy[] | null }, drugName: string): { alerts: AlertCode[]; drugClass: string | null } {
   const drug = resolveDrug(drugName)
   if (!drug) return { alerts: ['UNKNOWN_DRUG'], drugClass: null }
 
@@ -90,7 +90,7 @@ export function checkAllergies(patient: Pick<Patient, 'allergies'>, drugName: st
   return { alerts: [...alerts], drugClass: drug.drugClass }
 }
 
-export function verifyAdministration({ scannedPatient, order }: { scannedPatient: Patient; order: MedicationOrder }): VerificationResult {
+export function verifyAdministration({ scannedPatient, order }: { scannedPatient: Omit<Patient, 'allergies'> & { allergies?: Allergy[] | null }; order: MedicationOrder }): VerificationResult {
   const alerts = new Set<AlertCode>()
 
   for (const alert of checkPatientMatch(scannedPatient, order)) alerts.add(alert)
@@ -103,7 +103,7 @@ export function verifyAdministration({ scannedPatient, order }: { scannedPatient
   const alertList = [...alerts]
   const hasHardBlocker = alertList.some((alert) => HARD_BLOCKERS.includes(alert))
   const hasAllergyAlert = alertList.some((alert) => ALLERGY_ALERTS.includes(alert))
-  const hasReviewAlert = alertList.some((alert) => alert === 'UNKNOWN_DRUG')
+  const hasReviewAlert = alertList.some((alert) => alert === 'UNKNOWN_DRUG' || alert === 'NO_ALLERGY_DATA')
 
   const status: VerificationStatus = hasHardBlocker || hasAllergyAlert ? 'blocked' : hasReviewAlert ? 'warning' : 'ok'
 

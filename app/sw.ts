@@ -1,4 +1,4 @@
-import { NetworkOnly, type RuntimeCaching, type PrecacheEntry, type SerwistGlobalConfig } from 'serwist'
+import { Serwist, NetworkOnly, type RuntimeCaching, type PrecacheEntry, type SerwistGlobalConfig } from 'serwist'
 import { defaultCache } from '@serwist/next/worker'
 
 declare global {
@@ -45,7 +45,7 @@ const serwist = new Serwist({
 
 serwist.addEventListeners()
 
-self.addEventListener('message', (event: MessageEvent) => {
+self.addEventListener('message', (event: ExtendableMessageEvent) => {
   if (event.data?.type === 'CLEAR_PRIVATE_CACHE') {
     event.waitUntil(
       caches.keys().then((keys) =>

@@ -8,16 +8,15 @@ import { assertSafeTarget } from '@/scripts/assert-safe-target'
 loadEnvConfig(process.cwd(), true)
 assertSafeTarget({ script: 'bootstrap-admin', target: 'production' })
 
-const adminEmail = process.env.MEDITRACE_ADMIN_EMAIL?.trim().toLowerCase()
-if (!adminEmail) {
-  process.stderr.write('MEDITRACE_ADMIN_EMAIL is not set. Aborting bootstrap.\n')
-  process.exitCode = 1
-  return
-}
-
-const adminPassword = process.env.MEDITRACE_ADMIN_PASSWORD ?? crypto.randomUUID() + crypto.randomUUID()
-
 async function main() {
+  const adminEmail = process.env.MEDITRACE_ADMIN_EMAIL?.trim().toLowerCase()
+  if (!adminEmail) {
+    process.stderr.write('MEDITRACE_ADMIN_EMAIL is not set. Aborting bootstrap.\n')
+    process.exitCode = 1
+    return
+  }
+
+  const adminPassword = process.env.MEDITRACE_ADMIN_PASSWORD ?? crypto.randomUUID() + crypto.randomUUID()
   const [existing] = await db.select({ id: user.id, email: user.email, role: user.role }).from(user).where(eq(user.email, adminEmail)).limit(1)
 
   if (existing) {

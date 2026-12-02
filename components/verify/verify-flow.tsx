@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useReducer } from 'react'
+import { useCallback, useEffect, useReducer, useState } from 'react'
 import { ArrowRight as ArrowRightIcon, Check } from 'lucide-react'
 import { useLocale } from '@/components/locale-provider'
 import { parseScannedCode } from '@/lib/scan/parse-code'
@@ -19,7 +19,7 @@ type VerifyState = {
   orders: MedicationOrder[]
   selectedOrder: MedicationOrder | null
   result: {
-    status: string
+    status: 'ok' | 'warning' | 'blocked'
     alerts: string[]
     summary: string
     drugClass: string | null
@@ -234,15 +234,6 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
     stop()
   }
 
-  const allRightsLabels = [
-    { key: 'rightPatient', label: 'Right patient' },
-    { key: 'rightDrug', label: 'Right drug' },
-    { key: 'rightDose', label: 'Right dose' },
-    { key: 'rightRoute', label: 'Right route' },
-    { key: 'rightTime', label: 'Right time' },
-    { key: 'rightDocumentation', label: 'Right documentation' },
-  ]
-
   return (
     <div className="verify-flow" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flow-header">
@@ -278,10 +269,8 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
           active={active}
           starting={starting}
           failure={failure}
-          start={start}
           stop={stop}
           scanPhoto={scanPhoto}
-          lookUp={lookUp}
           isRtl={isRtl}
         />
       )}
@@ -293,7 +282,7 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
       {state.step === 'result' && (
         <ResultStep
           state={state}
-          result={result ?? undefined}
+          result={result}
           overrideReason={state.overrideReason}
           setOverrideReason={handleSetOverride}
           canGoToRights={canGoToRights}
@@ -306,18 +295,16 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
       {state.step === 'rights' && (
         <RightsStep
           state={state}
-          overrideReason={state.overrideReason}
-          setOverrideReason={handleSetOverride}
+          dispatch={dispatch}
           onToggle={handleToggleRight}
           onConfirm={handleConfirmAdminister}
           rightsComplete={rightsComplete}
           isRtl={isRtl}
-          allRightsLabels={allRightsLabels}
         />
       )}
 
       {state.step === 'done' && (
-        <DoneStep state={state} onReset={handleReset} isRtl={isRtl} />
+        <DoneStep onReset={handleReset} isRtl={isRtl} />
       )}
     </div>
   )
@@ -329,7 +316,7 @@ type WristbandStepProps = {
   handleManualSubmit: (event: React.FormEvent) => Promise<void>
   manualValue: string
   setManualValue: (value: string) => void
-  videoRef: React.RefObject<HTMLVideoElement>
+  videoRef: React.RefObject<HTMLVideoElement | null>
   active: boolean
   starting: boolean
   failure: string | null
@@ -387,7 +374,7 @@ function WristbandStep({
           type="file"
           accept="image/*"
           capture="environment"
-          onChange={(event) => scanPhoto(event.target.files?.[0] ?? null)}
+          onChange={(event) => scanPhoto(event.target.files?.[0])}
         />
 
         <div className="divider">Look up patient</div>
@@ -514,6 +501,7 @@ function ResultStep({ result, overrideReason, setOverrideReason, canGoToRights, 
 
 type RightsStepProps = {
   state: VerifyState
+  dispatch: React.Dispatch<VerifyAction>
   onToggle: (key: string) => void
   onConfirm: () => Promise<void>
   rightsComplete: boolean
@@ -522,6 +510,7 @@ type RightsStepProps = {
 
 function RightsStep({
   state,
+  dispatch,
   onToggle,
   onConfirm,
   rightsComplete,
@@ -538,7 +527,7 @@ function RightsStep({
         {state.error && <p className="scan-error" role="alert">{state.error}</p>}
 
         <div className="form-actions">
-          <button className="button button-quiet" onClick={() => dispatchReset()}>
+          <button className="button button-quiet" onClick={() => dispatch({ type: 'RESET' })}>
             Back
           </button>
           <button className="button button-primary" onClick={onConfirm} disabled={!rightsComplete || state.busy}>
@@ -548,18 +537,12 @@ function RightsStep({
       </div>
     </section>
   )
-
-  function dispatchReset() {
-    void 0
-  }
 }
 
 function DoneStep({
-  _state,
   onReset,
   isRtl,
 }: {
-  state: VerifyState
   onReset: () => void
   isRtl: boolean
 }) {
