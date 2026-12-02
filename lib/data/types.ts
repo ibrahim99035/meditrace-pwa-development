@@ -105,6 +105,7 @@ export type PatientSummary = {
   lastVisit?: string
   registeredOn: string
   updatedAt: string
+  address?: { street: string; city: string; country: string }
 }
 
 export type MedicationOrder = {
@@ -177,6 +178,7 @@ export function toPatientSummary(patient: Patient): PatientSummary {
     lastVisit: patient.recentVisits[0]?.date,
     registeredOn: patient.registeredOn,
     updatedAt: patient.updatedAt,
+    address: patient.address,
   }
 }
 
