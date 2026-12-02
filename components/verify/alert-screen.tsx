@@ -87,7 +87,6 @@ export function AlertScreen({ status, alerts, summary, requiresOverrideReason, o
 }
 
 export function OkBanner({ summary }: { summary: string }) {
-  const { t } = useLocale()
   return (
     <div className="ok-banner" role="status" aria-live="assertive">
       <CheckCircle size={18} />
