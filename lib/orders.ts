@@ -45,8 +45,16 @@ export function medicationToOrder(patientId: string, medication: Medication, use
 }
 
 export async function getOrdersForPatient(patientId: string): Promise<MedicationOrder[]> {
-  const rows = await db.select().from(meditraceOrders).where(eq(meditraceOrders.patientId, patientId)).orderBy(asc(meditraceOrders.scheduledTime))
-  return [...seedOrders.filter((order) => order.patientId === patientId), ...rows.map(asOrder)].sort((left, right) => left.scheduledTime.localeCompare(right.scheduledTime))
+  const seeded = seedOrders.filter((order) => order.patientId === patientId)
+  try {
+    const rows = await db.select().from(meditraceOrders).where(eq(meditraceOrders.patientId, patientId)).orderBy(asc(meditraceOrders.scheduledTime))
+    return [...seeded, ...rows.map(asOrder)].sort((left, right) => left.scheduledTime.localeCompare(right.scheduledTime))
+  } catch (error) {
+    // The seed snapshot is authoritative for demo records. If the database is
+    // unavailable or not migrated yet, keep the record usable instead of 500ing.
+    console.error('[orders] database query failed; serving seeded orders only', error)
+    return seeded.sort((left, right) => left.scheduledTime.localeCompare(right.scheduledTime))
+  }
 }
 
 export async function getOrderById(id: string): Promise<MedicationOrder | undefined> {
