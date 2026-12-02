@@ -114,7 +114,7 @@ type VerifyFlowProps = {
   currentUser: { id: string; name: string; role?: string }
 }
 
-export function VerifyFlow({ currentUser }: VerifyFlowProps) {
+export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
   const { dir, toggle, locale } = useLocale()
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
   const [manualValue, setManualValue] = useState('')
@@ -186,32 +186,6 @@ export function VerifyFlow({ currentUser }: VerifyFlowProps) {
 
   const handleSelectOrder = (order: MedicationOrder) => {
     dispatch({ type: 'SELECT_ORDER', order })
-  }
-
-  const handleRunVerify = async () => {
-    if (!state.patient || !state.selectedOrder) return
-    dispatch({ type: 'RUN_VERIFY' })
-    try {
-      const response = await fetch('/api/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          wristbandId: state.patient.wristbandId ?? state.patient.id,
-          orderId: state.selectedOrder.id,
-          overrideReason: state.overrideReason.trim() || undefined,
-          rights: state.rights,
-        }),
-      })
-      const body = await response.json()
-      if (!response.ok) {
-        dispatch({ type: 'VERIFY_FAILURE', message: (body as { error?: string }).error || 'The verification could not be completed. Nothing was recorded.' })
-        return
-      }
-      dispatch({ type: 'VERIFY_SUCCESS', result: body.result })
-    } catch {
-      dispatch({ type: 'VERIFY_FAILURE', message: 'The verification could not be completed. Nothing was recorded.' })
-    }
   }
 
   const handleGoToRights = () => {
@@ -359,10 +333,8 @@ type WristbandStepProps = {
   active: boolean
   starting: boolean
   failure: string | null
-  start: () => Promise<void>
   stop: () => void
   scanPhoto: (file: File | undefined) => Promise<void>
-  lookUp: (value: string) => Promise<void>
   isRtl: boolean
 }
 
@@ -376,10 +348,8 @@ function WristbandStep({
   active,
   starting,
   failure,
-  start,
   stop,
   scanPhoto,
-  lookUp,
   isRtl,
 }: WristbandStepProps) {
   return (
@@ -520,10 +490,7 @@ type ResultStepProps = {
   isRtl: boolean
 }
 
-function ResultStep({ state, result, overrideReason, setOverrideReason, canGoToRights, onGoToRights, onRescan, isRtl }: ResultStepProps) {
-  const blocked = result?.status === 'blocked'
-  const warning = result?.status === 'warning'
-
+function ResultStep({ result, overrideReason, setOverrideReason, canGoToRights, onGoToRights, onRescan, isRtl }: ResultStepProps) {
   return (
     <section className="verify-step" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="step-panel">
@@ -547,24 +514,18 @@ function ResultStep({ state, result, overrideReason, setOverrideReason, canGoToR
 
 type RightsStepProps = {
   state: VerifyState
-  overrideReason: string
-  setOverrideReason: (reason: string) => void
   onToggle: (key: string) => void
   onConfirm: () => Promise<void>
   rightsComplete: boolean
   isRtl: boolean
-  allRightsLabels: Array<{ key: string; label: string }>
 }
 
 function RightsStep({
   state,
-  overrideReason,
-  setOverrideReason,
   onToggle,
   onConfirm,
   rightsComplete,
   isRtl,
-  allRightsLabels,
 }: RightsStepProps) {
   return (
     <section className="verify-step" dir={isRtl ? 'rtl' : 'ltr'}>
@@ -594,7 +555,7 @@ function RightsStep({
 }
 
 function DoneStep({
-  state,
+  _state,
   onReset,
   isRtl,
 }: {

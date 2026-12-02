@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowUpRight, ChevronRight, MapPin, Mail, Phone, QrCode } from 'lucide-react'
+import { MapPin, Mail, Phone, QrCode } from 'lucide-react'
 import type { Patient } from '@/lib/data/types'
 import { formatDate, initials } from '@/lib/format'
 

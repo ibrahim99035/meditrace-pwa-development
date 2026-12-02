@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { Trash2, AlertTriangle } from 'lucide-react'
-import { handleApiError } from '@/lib/api-errors'
 
 type DeletePatientButtonProps = {
   id: string

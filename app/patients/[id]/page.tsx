@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, ArrowUpRight, CalendarDays, ChevronRight, ClipboardList, Heart, Mail, MapPin, Phone, QrCode, ShieldCheck } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { getPatientDetail } from '@/lib/patients'
 import { requirePageSession } from '@/lib/server-auth'
 import { ProfileHeader } from '@/components/patient/profile-header'

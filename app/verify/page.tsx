@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
 import { requirePageSession } from '@/lib/server-auth'
 import { VerifyFlow } from '@/components/verify/verify-flow'
 

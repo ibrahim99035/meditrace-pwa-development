@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { ArrowRight, ClipboardList, QrCode } from 'lucide-react'
+import { ClipboardList, QrCode } from 'lucide-react'
 import type { PatientSummary } from '@/lib/data/types'
 import type { MedicationOrder } from '@/lib/data/types'
 

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { Search, X, ArrowRight } from 'lucide-react'
-import { useLocale } from '@/components/locale-provider'
 
 type CommandResult = {
   id: string
@@ -21,7 +20,6 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<CommandResult[]>([])
   const [highlighted, setHighlighted] = useState(0)
-  const { t } = useLocale()
 
   const search = useCallback(async (q: string) => {
     if (!q.trim()) { setResults([]); return }

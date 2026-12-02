@@ -72,7 +72,6 @@ export function PatientForm({ mode, patient, onSuccess }: PatientFormProps) {
   }
 
   const fieldError = (name: keyof PatientFormInput) => form.formState.errors[name]?.message?.toString()
-  const title = mode === 'create' ? 'Add a patient' : 'Edit patient record'
   const submitLabel = mode === 'create' ? 'Create patient' : 'Save changes'
 
   return (

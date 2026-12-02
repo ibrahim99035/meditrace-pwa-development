@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { requirePageRole } from '@/lib/server-auth'
 import { getRecentAudit } from '@/lib/audit'
-import { ArrowLeft, Clock, ShieldCheck } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

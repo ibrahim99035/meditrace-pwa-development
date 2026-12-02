@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useLocale } from '@/components/locale-provider'
 import type { DemoScenario } from '@/lib/data/types'
 
