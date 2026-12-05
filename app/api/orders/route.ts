@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { handleApiError } from '@/lib/api-errors'
 import { writeAudit } from '@/lib/audit'
-import { createOrder, getOrdersForPatient } from '@/lib/orders'
+import { createOrder, getOrderById, getOrdersForPatient } from '@/lib/orders'
 import { consumeRateLimit, getClientIp } from '@/lib/rate-limit'
 import { requireApiRole, requireApiSession } from '@/lib/server-auth'
 
@@ -22,7 +22,14 @@ const createOrderSchema = z.object({
 export async function GET(request: Request) {
   try {
     await requireApiSession()
-    const patientId = new URL(request.url).searchParams.get('patientId')?.trim()
+    const params = new URL(request.url).searchParams
+    const id = params.get('id')?.trim()
+    if (id) {
+      const order = await getOrderById(id)
+      if (!order) return NextResponse.json({ error: 'Order not found.' }, { status: 404 })
+      return NextResponse.json(order, { headers: { 'Cache-Control': 'private, no-store' } })
+    }
+    const patientId = params.get('patientId')?.trim()
     if (!patientId) return NextResponse.json({ error: 'patientId is required.' }, { status: 400 })
     return NextResponse.json(await getOrdersForPatient(patientId), { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (error) {

@@ -6,8 +6,10 @@ import { useLocale } from '@/components/locale-provider'
 import { parseScannedCode } from '@/lib/scan/parse-code'
 import { useScanner } from '@/components/scan/use-scanner'
 import { AlertScreen } from '@/components/verify/alert-screen'
+import { DemoScenarios } from '@/components/verify/demo-scenarios'
 import { RightsChecklist } from '@/components/verify/rights-checklist'
-import type { PatientSummary } from '@/lib/data/types'
+import { DEMO_SCENARIOS } from '@/lib/data/demo-scenarios'
+import type { DemoScenario, PatientSummary } from '@/lib/data/types'
 import type { MedicationOrder } from '@/lib/data/types'
 
 type VerifyStep = 'wristband' | 'order' | 'result' | 'rights' | 'done'
@@ -191,6 +193,46 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
     dispatch({ type: 'SELECT_ORDER', order })
   }
 
+  const runScenario = useCallback(async (scenario: DemoScenario) => {
+    dispatch({ type: 'SCAN_CODE', code: scenario.wristbandId })
+    dispatch({ type: 'LOOKUP_REQUEST' })
+    try {
+      const patientResponse = await fetch(`/api/patients/lookup?wristband=${encodeURIComponent(scenario.wristbandId)}`, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+      })
+      if (!patientResponse.ok) throw new Error('That scenario patient could not be loaded.')
+      const patient = (await patientResponse.json()) as PatientSummary
+
+      const orderResponse = await fetch(`/api/orders?id=${encodeURIComponent(scenario.orderId)}`, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+      })
+      if (!orderResponse.ok) throw new Error('That scenario order could not be loaded.')
+      const order = (await orderResponse.json()) as MedicationOrder
+
+      dispatch({ type: 'LOOKUP_SUCCESS', patient })
+      dispatch({ type: 'ORDERS_LOAD', orders: [order] })
+      dispatch({ type: 'SELECT_ORDER', order })
+      dispatch({ type: 'RUN_VERIFY' })
+
+      const checkResponse = await fetch('/api/verify/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ wristbandId: scenario.wristbandId, orderId: scenario.orderId }),
+      })
+      const body = await checkResponse.json()
+      if (!checkResponse.ok) {
+        dispatch({ type: 'VERIFY_FAILURE', message: (body as { error?: string }).error || 'The scenario could not be checked.' })
+        return
+      }
+      dispatch({ type: 'VERIFY_SUCCESS', result: (body as { result: VerifyState['result'] }).result })
+    } catch (error) {
+      dispatch({ type: 'LOOKUP_FAILURE', message: error instanceof Error ? error.message : 'The scenario could not be checked.' })
+    }
+  }, [])
+
   const handleCheckResult = useCallback(async () => {
     if (!state.patient || !state.selectedOrder) return
     dispatch({ type: 'RUN_VERIFY' })
@@ -300,6 +342,10 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
           scanPhoto={scanPhoto}
           isRtl={isRtl}
         />
+      )}
+
+      {state.step === 'wristband' && (
+        <DemoScenarios scenarios={DEMO_SCENARIOS} onRun={runScenario} />
       )}
 
       {state.step === 'order' && (
@@ -547,9 +593,6 @@ function RightsStep({
   return (
     <section className="verify-step" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="step-panel">
-        <h2>Confirm the six rights</h2>
-        <p>Tick each item manually. The confirm button stays disabled until all six are complete.</p>
-
         <RightsChecklist rights={state.rights} onToggle={onToggle} />
 
         {state.error && <p className="scan-error" role="alert">{state.error}</p>}
