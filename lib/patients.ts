@@ -85,6 +85,11 @@ export async function getPatientByWristband(wristband: string): Promise<Patient 
   return rows[0] ? fromRow(rows[0]) : undefined
 }
 
+/** Resolves either a PT- patient id or a wristband number. */
+export async function getPatientByWristbandOrId(value: string): Promise<Patient | undefined> {
+  return (await getPatientById(value)) ?? (await getPatientByWristband(value))
+}
+
 export async function isWristbandTaken(wristband: string, excludeId?: string): Promise<boolean> {
   const normalized = normalizeWristband(wristband)
   if (!normalized) return false
@@ -265,6 +270,11 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 
 export async function getPatientSummaryByWristband(wristband: string): Promise<PatientSummary | undefined> {
   const patient = await getPatientByWristband(wristband)
+  return patient ? toSummary(patient) : undefined
+}
+
+export async function getPatientSummaryById(id: string): Promise<PatientSummary | undefined> {
+  const patient = await getPatientById(id)
   return patient ? toSummary(patient) : undefined
 }
 

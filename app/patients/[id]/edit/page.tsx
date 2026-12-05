@@ -24,7 +24,7 @@ export default async function EditPatientPage({ params }: { params: Promise<{ id
       <Link className="back-link" href={`/patients/${id}`}><ArrowLeft size={15} /> Back to record</Link>
       <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> EDIT RECORD</div><h1>Edit patient</h1><p>Changes are written to the database and audited.</p></div></div>
       <section className="panel">
-        <PatientForm mode="edit" patient={patient} onSuccess={() => {}} />
+        <PatientForm mode="edit" patient={patient} />
         <DeletePatientButton id={id} />
       </section>
     </div>

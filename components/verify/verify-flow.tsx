@@ -137,13 +137,16 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
     }
     dispatch({ type: 'SCAN_CODE', code: parsed.id })
     dispatch({ type: 'LOOKUP_REQUEST' })
+    const lookupUrl = parsed.kind === 'patient'
+      ? `/api/patients/lookup?id=${encodeURIComponent(parsed.id)}`
+      : `/api/patients/lookup?wristband=${encodeURIComponent(parsed.id)}`
     try {
-      const response = await fetch(`/api/patients/lookup?wristband=${encodeURIComponent(parsed.id)}`, {
+      const response = await fetch(lookupUrl, {
         credentials: 'same-origin',
         cache: 'no-store',
       })
       if (!response.ok) {
-        dispatch({ type: 'LOOKUP_FAILURE', message: 'No patient matched that wristband. Check the code and try again.' })
+        dispatch({ type: 'LOOKUP_FAILURE', message: 'No patient matched that code. Check the code and try again.' })
         return
       }
       const patient = (await response.json()) as PatientSummary
@@ -187,6 +190,30 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
   const handleSelectOrder = (order: MedicationOrder) => {
     dispatch({ type: 'SELECT_ORDER', order })
   }
+
+  const handleCheckResult = useCallback(async () => {
+    if (!state.patient || !state.selectedOrder) return
+    dispatch({ type: 'RUN_VERIFY' })
+    try {
+      const response = await fetch('/api/verify/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          wristbandId: state.patient.wristbandId ?? state.patient.id,
+          orderId: state.selectedOrder.id,
+        }),
+      })
+      const body = await response.json()
+      if (!response.ok) {
+        dispatch({ type: 'VERIFY_FAILURE', message: (body as { error?: string }).error || 'The check could not be completed.' })
+        return
+      }
+      dispatch({ type: 'VERIFY_SUCCESS', result: (body as { result: VerifyState['result'] }).result })
+    } catch {
+      dispatch({ type: 'VERIFY_FAILURE', message: 'The check could not be completed. Nothing was recorded.' })
+    }
+  }, [state.patient, state.selectedOrder])
 
   const handleGoToRights = () => {
     if (!canGoToRights) return
@@ -276,7 +303,7 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
       )}
 
       {state.step === 'order' && (
-        <OrderStep state={state} dispatch={dispatch} loadOrders={loadOrders} handleSelectOrder={handleSelectOrder} isRtl={isRtl} />
+        <OrderStep state={state} dispatch={dispatch} loadOrders={loadOrders} handleSelectOrder={handleSelectOrder} onCheckResult={handleCheckResult} isRtl={isRtl} />
       )}
 
       {state.step === 'result' && (
@@ -402,10 +429,11 @@ type OrderStepProps = {
   dispatch: React.Dispatch<VerifyAction>
   loadOrders: () => Promise<void>
   handleSelectOrder: (order: MedicationOrder) => void
+  onCheckResult: () => Promise<void>
   isRtl: boolean
 }
 
-function OrderStep({ state, dispatch, loadOrders, handleSelectOrder, isRtl }: OrderStepProps) {
+function OrderStep({ state, dispatch, loadOrders, handleSelectOrder, onCheckResult, isRtl }: OrderStepProps) {
   useEffect(() => {
     void loadOrders()
   }, [loadOrders])
@@ -456,7 +484,7 @@ function OrderStep({ state, dispatch, loadOrders, handleSelectOrder, isRtl }: Or
             <button className="button button-quiet" onClick={() => dispatch({ type: 'RESET' })}>
               Back
             </button>
-            <button className="button button-primary" onClick={() => dispatch({ type: 'RUN_VERIFY' })}>
+            <button className="button button-primary" onClick={onCheckResult} disabled={state.busy}>
               Check result
             </button>
           </div>

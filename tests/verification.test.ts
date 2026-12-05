@@ -164,6 +164,13 @@ describe('drug classes', () => {
     expect(DRUG_CLASS_MAP['amoxicillin']).toBe('Penicillins')
   })
 
+  it('maps local brand names to the generic class', () => {
+    expect(resolveDrug('Clexane')?.normalized).toBe('enoxaparin')
+    expect(resolveDrug('Unictam')?.drugClass).toBe('Penicillins')
+    expect(resolveDrug('Plavix')?.drugClass).toBe('Antiplatelet agents')
+    expect(resolveDrug('Controloc')?.drugClass).toBe('Proton pump inhibitors')
+  })
+
   it('normalizes names', () => {
     expect(normalizeDrugName('Amoxicillin 500 mg')).toBe('amoxicillin')
   })

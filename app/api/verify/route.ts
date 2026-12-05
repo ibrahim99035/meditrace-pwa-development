@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { handleApiError } from '@/lib/api-errors'
@@ -7,7 +7,7 @@ import { seedOrders } from '@/lib/data/patients'
 import { db } from '@/lib/db'
 import { meditraceOrders, meditraceVerifications } from '@/lib/db/schema'
 import { getOrderById } from '@/lib/orders'
-import { getPatientByWristband } from '@/lib/patients'
+import { getPatientByWristbandOrId } from '@/lib/patients'
 import { consumeRateLimit, getClientIp } from '@/lib/rate-limit'
 import { requireApiRole } from '@/lib/server-auth'
 import { allRightsConfirmed, verifyAdministration } from '@/lib/verification'
@@ -30,8 +30,8 @@ export async function POST(request: Request) {
     }
 
     const input = verifySchema.parse(await request.json())
-    const patient = await getPatientByWristband(input.wristbandId)
-    if (!patient) return NextResponse.json({ error: 'No patient matched that wristband.' }, { status: 404 })
+    const patient = await getPatientByWristbandOrId(input.wristbandId)
+    if (!patient) return NextResponse.json({ error: 'No patient matched that code.' }, { status: 404 })
 
     const order = await getOrderById(input.orderId)
     if (!order) return NextResponse.json({ error: 'That medication order was not found.' }, { status: 404 })
@@ -54,12 +54,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'An override reason is required for this alert.', result }, { status: 400 })
     }
 
+    // Seed orders never change status, so guard against administering the same
+    // order twice by checking what has already been recorded.
+    const [alreadyRecorded] = await db
+      .select({ id: meditraceVerifications.id })
+      .from(meditraceVerifications)
+      .where(and(eq(meditraceVerifications.orderId, order.id), ne(meditraceVerifications.result, 'blocked')))
+      .limit(1)
+    if (alreadyRecorded) {
+      return NextResponse.json({ error: 'This order has already been administered.', result }, { status: 409 })
+    }
+
     const verificationId = crypto.randomUUID()
     await db.insert(meditraceVerifications).values({
       id: verificationId,
       userId: current.user.id,
       patientId: patient.id,
-      scannedWristband: input.wristbandId.trim().toUpperCase(),
+      scannedWristband: (patient.wristbandId ?? input.wristbandId).trim().toUpperCase(),
       orderId: order.id,
       result: result.status,
       alertCodes: result.alerts,

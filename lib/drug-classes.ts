@@ -78,6 +78,12 @@ export const DRUG_CLASS_MAP: Record<string, string> = {
   apixaban: 'Anticoagulants',
   rivaroxaban: 'Anticoagulants',
   enoxaparin: 'Anticoagulants',
+  heparin: 'Anticoagulants',
+  clopidogrel: 'Antiplatelet agents',
+  diclofenac: 'NSAIDs',
+  esomeprazole: 'Proton pump inhibitors',
+  bisoprolol: 'Beta blockers',
+  methyldopa: 'Alpha-2 agonists',
 }
 
 /**
@@ -99,8 +105,39 @@ const DOSE_WORDS = new Set([
   'inhaler', 'injection', 'oral', 'once', 'twice', 'daily', 'as', 'needed', 'morning', 'night',
 ])
 
+/**
+ * Local market brand names mapped to the generic the verifier understands.
+ * Without this, a brand-name order is reported as UNKNOWN_DRUG.
+ */
+const BRAND_ALIASES: Record<string, string> = {
+  clexane: 'enoxaparin',
+  controloc: 'pantoprazole',
+  ator: 'atorvastatin',
+  lipitor: 'atorvastatin',
+  crestor: 'rosuvastatin',
+  danset: 'ondansetron',
+  zofran: 'ondansetron',
+  plavix: 'clopidogrel',
+  unictam: 'amoxicillin clavulanate',
+  augmentin: 'amoxicillin clavulanate',
+  amoxil: 'amoxicillin',
+  norvasc: 'amlodipine',
+  concor: 'bisoprolol',
+  lasix: 'furosemide',
+  flagyl: 'metronidazole',
+  rocephin: 'ceftriaxone',
+  zithromax: 'azithromycin',
+  voltaren: 'diclofenac',
+  panadol: 'paracetamol',
+  brufen: 'ibuprofen',
+  nexium: 'esomeprazole',
+  aldomet: 'methyldopa',
+  insulatard: 'insulin',
+  mixtard: 'insulin',
+}
+
 export function normalizeDrugName(value: string): string {
-  return value
+  const normalized = value
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[^a-z0-9\s-]/g, ' ')
@@ -110,6 +147,7 @@ export function normalizeDrugName(value: string): string {
     .filter((word) => !DOSE_WORDS.has(word) && !/^\d+$/.test(word))
     .join(' ')
     .trim()
+  return BRAND_ALIASES[normalized] ?? normalized
 }
 
 /** Resolves "Amoxicillin 500 mg" to the Amoxicillin class entry. */
