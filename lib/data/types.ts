@@ -77,6 +77,8 @@ export type Patient = {
   email: string
   address: { street: string; city: string; country: string }
   allergies: Allergy[]
+  /** False when the source case did not document allergy status (distinct from an empty list). */
+  allergiesDocumented?: boolean
   chronicConditions: string[]
   isNew?: boolean
   wristbandId?: string

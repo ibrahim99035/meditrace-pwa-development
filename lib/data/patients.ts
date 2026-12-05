@@ -2,7 +2,7 @@ import seedFull from './seed-full.json'
 import seedOffline from './seed-offline.json'
 import { normalizePatient, type Allergy, type MedicationOrder, type Patient, type PatientSummary } from './types'
 
-export type OfflinePatient = PatientSummary & { allergies: Allergy[] }
+export type OfflinePatient = PatientSummary & { allergies: Allergy[]; allergiesDocumented?: boolean }
 
 const rawPatients = seedFull.patients as unknown as Patient[]
 const rawOrders = seedFull.orders as unknown as MedicationOrder[]

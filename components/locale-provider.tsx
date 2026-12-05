@@ -17,11 +17,6 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<VerifyLocale>('en')
 
   useEffect(() => {
-    const saved = localStorage.getItem('meditrace-verify-locale')
-    if (saved === 'ar' || saved === 'en') setLocaleState(saved)
-  }, [])
-
-  useEffect(() => {
     const dir = locale === 'ar' ? 'rtl' : 'ltr'
     document.documentElement.lang = locale
     document.documentElement.dir = dir

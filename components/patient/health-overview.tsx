@@ -38,6 +38,8 @@ export function HealthOverview({ patient }: HealthOverviewProps) {
                 {allergy.substance}{allergy.drugClass && <span> · {allergy.drugClass}</span>}
               </span>
             ))
+          ) : patient.allergiesDocumented === false ? (
+            <span className="muted-copy">Allergy status not documented</span>
           ) : (
             <span className="muted-copy">No known allergies</span>
           )}

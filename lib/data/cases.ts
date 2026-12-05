@@ -244,6 +244,7 @@ export function buildCasePatients(): Patient[] {
       email: `${slug(raw.name)}@example.test`,
       address: { street: 'Not recorded', city: 'Cairo', country: 'EG' },
       allergies: allergiesFor(raw),
+      allergiesDocumented: raw.drugAllergies !== null,
       chronicConditions: CONDITIONS[raw.id] ?? [],
       wristbandId: raw.medicalNumber,
       medications: medicationsFor(raw),
@@ -304,7 +305,11 @@ export function buildCaseOrders(patients: Patient[] = buildCasePatients()): Medi
 }
 
 export function buildOfflinePatients(patients: Patient[] = buildCasePatients()) {
-  return patients.map((patient) => ({ ...toPatientSummary(patient), allergies: patient.allergies }))
+  return patients.map((patient) => ({
+    ...toPatientSummary(patient),
+    allergies: patient.allergies,
+    allergiesDocumented: patient.allergiesDocumented,
+  }))
 }
 
 export const CASE_COUNT = CASES.length

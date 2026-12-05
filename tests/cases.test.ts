@@ -43,4 +43,24 @@ describe('graduation case data', () => {
     const wrong = verifyAdministration({ scannedPatient: byWristband('41276'), order: orderFor('62591', 'Cefazolin') })
     expect(wrong.alerts).toContain('WRONG_PATIENT')
   })
+
+  it('marks undocumented allergy status separately from a documented empty list', () => {
+    expect(byWristband('62591').allergiesDocumented).toBe(true)
+    expect(patients.filter((patient) => patient.allergiesDocumented === false)).toHaveLength(11)
+  })
+
+  it('warns when allergy status is not documented', () => {
+    const undocumented = { ...byWristband('62591'), allergies: [], allergiesDocumented: false }
+    const result = verifyAdministration({ scannedPatient: undocumented, order: orderFor('62591', 'Paracetamol') })
+    expect(result.alerts).toContain('NO_ALLERGY_DATA')
+    expect(result.status).toBe('warning')
+    expect(result.requiresOverrideReason).toBe(true)
+  })
+
+  it('keeps a documented no-allergy patient safe', () => {
+    const documented = { ...byWristband('62591'), allergies: [], allergiesDocumented: true }
+    const result = verifyAdministration({ scannedPatient: documented, order: orderFor('62591', 'Paracetamol') })
+    expect(result.status).toBe('ok')
+    expect(result.alerts).not.toContain('NO_ALLERGY_DATA')
+  })
 })

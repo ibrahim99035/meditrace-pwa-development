@@ -30,14 +30,14 @@ export function VerificationHistory({ onRunScenario }: VerificationHistoryProps 
     let cancelled = false
     fetch('/api/verify/history', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
-        if (!response.ok) throw new Error(t('serverError'))
+        if (!response.ok) throw new Error('unavailable')
         return response.json()
       })
       .then((data) => {
         if (!cancelled) setRows(data as VerificationRow[])
       })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : t('serverError'))
+      .catch(() => {
+        if (!cancelled) setError('Verification history is unavailable right now.')
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -57,7 +57,7 @@ export function VerificationHistory({ onRunScenario }: VerificationHistoryProps 
       </div>
 
       {loading && <p>Loading history…</p>}
-      {error && <p className="scan-error" role="alert">{error}</p>}
+      {error && <p className="muted-copy">{error}</p>}
 
       {!loading && !error && rows.length === 0 && <p className="muted-copy">{t('historyEmpty')}</p>}
 

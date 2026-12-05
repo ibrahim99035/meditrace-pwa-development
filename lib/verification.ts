@@ -69,12 +69,17 @@ export function checkPatientMatch(patient: Pick<Patient, 'id'>, order: Pick<Medi
   return patient.id !== order.patientId ? ['WRONG_PATIENT'] : []
 }
 
-export function checkAllergies(patient: { allergies?: Allergy[] | null }, drugName: string): { alerts: AlertCode[]; drugClass: string | null } {
+export function checkAllergies(
+  patient: { allergies?: Allergy[] | null; allergiesDocumented?: boolean },
+  drugName: string,
+): { alerts: AlertCode[]; drugClass: string | null } {
   const drug = resolveDrug(drugName)
   if (!drug) return { alerts: ['UNKNOWN_DRUG'], drugClass: null }
 
   const allergies = patient.allergies
-  if (allergies === undefined || allergies === null) return { alerts: ['NO_ALLERGY_DATA'], drugClass: drug.drugClass }
+  if (patient.allergiesDocumented === false || allergies === undefined || allergies === null) {
+    return { alerts: ['NO_ALLERGY_DATA'], drugClass: drug.drugClass }
+  }
   if (allergies.length === 0) return { alerts: [], drugClass: drug.drugClass }
 
   const alerts = new Set<AlertCode>()

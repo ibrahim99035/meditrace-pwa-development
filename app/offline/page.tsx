@@ -65,7 +65,11 @@ export default function OfflinePage() {
             <p>{selected.chronicConditions.join(', ') || 'No known chronic conditions'}</p>
             <h3>Allergies</h3>
             <p>
-              {selected.allergies.map((item) => `${item.substance}${item.drugClass ? ` (${item.drugClass})` : ''}`).join(', ') || 'No known allergies'}
+              {selected.allergies.length
+                ? selected.allergies.map((item) => `${item.substance}${item.drugClass ? ` (${item.drugClass})` : ''}`).join(', ')
+                : selected.allergiesDocumented === false
+                  ? 'Allergy status not documented'
+                  : 'No known allergies'}
             </p>
           </article>
         )}

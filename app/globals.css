@@ -112,3 +112,18 @@
   .alert-actions,.form-actions{justify-content:stretch}
   .alert-actions .button,.form-actions .button{flex:1}
 }
+
+.verification-history{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+.history-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.history-header h2{margin:0;font-size:15px;letter-spacing:-.2px}
+.history-list{display:flex;flex-direction:column;gap:7px;max-height:260px;overflow:auto}
+.history-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);padding:9px 11px}
+.history-info{min-width:0;flex:1}
+.history-patient{font-size:11px;font-weight:700;color:var(--ink)}
+.history-meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;color:var(--muted);font-size:10px}
+.history-result{flex:0 0 auto;border-radius:99px;padding:3px 8px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.history-result.ok{background:#e6f5f1;color:#187d6f}
+.history-result.warning{background:#fff6e8;color:#88612a}
+.history-result.blocked{background:#fff1f0;color:#bd4b4b}
+.history-alerts{flex:1 0 100%;color:#bd4b4b;font-size:9px;line-height:1.4}
+.dark .history-alerts{color:#f08a86}

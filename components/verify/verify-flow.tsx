@@ -8,6 +8,7 @@ import { useScanner } from '@/components/scan/use-scanner'
 import { AlertScreen } from '@/components/verify/alert-screen'
 import { DemoScenarios } from '@/components/verify/demo-scenarios'
 import { RightsChecklist } from '@/components/verify/rights-checklist'
+import { VerificationHistory } from '@/components/verify/verification-history'
 import { DEMO_SCENARIOS } from '@/lib/data/demo-scenarios'
 import type { DemoScenario, PatientSummary } from '@/lib/data/types'
 import type { MedicationOrder } from '@/lib/data/types'
@@ -117,7 +118,7 @@ type VerifyFlowProps = {
 }
 
 export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
-  const { dir, toggle, locale } = useLocale()
+  const { dir } = useLocale()
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
   const [manualValue, setManualValue] = useState('')
   const { videoRef, active, starting, failure, start, stop, scanPhoto } = useScanner({
@@ -157,6 +158,11 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
       dispatch({ type: 'LOOKUP_FAILURE', message: 'The verification could not be completed. Nothing was recorded.' })
     }
   }, [])
+
+  useEffect(() => {
+    const patientParam = new URLSearchParams(window.location.search).get('patient')
+    if (patientParam) void lookUp(patientParam)
+  }, [lookUp])
 
   const loadOrders = useCallback(async () => {
     if (!state.patient) return
@@ -320,11 +326,6 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
             )
           })}
         </div>
-        <div className="flow-controls">
-          <button className="button button-quiet locale-toggle" onClick={toggle} aria-label={`Switch to ${locale === 'en' ? 'Arabic' : 'English'}`}>
-            {locale === 'en' ? 'العربية' : 'English'}
-          </button>
-        </div>
       </div>
 
       {state.step === 'wristband' && (
@@ -347,6 +348,8 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
       {state.step === 'wristband' && (
         <DemoScenarios scenarios={DEMO_SCENARIOS} onRun={runScenario} />
       )}
+
+      {state.step === 'wristband' && <VerificationHistory />}
 
       {state.step === 'order' && (
         <OrderStep state={state} dispatch={dispatch} loadOrders={loadOrders} handleSelectOrder={handleSelectOrder} onCheckResult={handleCheckResult} isRtl={isRtl} />
