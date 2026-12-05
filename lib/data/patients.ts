@@ -16,7 +16,16 @@ export const offlinePatients: OfflinePatient[] = rawOffline.map((patient) => ({
   ...patient,
   allergies: patient.allergies ?? [],
 }))
-export const departmentsList = ['Cardiology', 'General Medicine', 'Dermatology', 'Neurology', 'Pulmonology', 'Endocrinology', 'Orthopedics']
+export const departmentsList = [
+  'Medical Unit',
+  'Surgical Unit',
+  'Pediatric Unit',
+  'Orthopedic Unit',
+  'Medical Intensive Care Unit (ICU)',
+  'ICU',
+  'Medical-Surgical Ward',
+  'Medicine (Male and Female)',
+]
 export const bloodTypesList = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
 
 export type { Patient, PatientSummary, MedicationOrder, Allergy }
