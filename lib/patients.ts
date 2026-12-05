@@ -57,7 +57,13 @@ export async function getNewPatients(): Promise<Patient[]> {
 }
 
 export async function getAllPatients(): Promise<Patient[]> {
-  return [...seedPatients, ...(await getNewPatients())]
+  try {
+    return [...seedPatients, ...(await getNewPatients())]
+  } catch {
+    // The classroom demo must stay usable even if the database is unavailable
+    // or the production migration has not been applied yet.
+    return seedPatients
+  }
 }
 
 export async function getPatientById(id: string): Promise<Patient | undefined> {
