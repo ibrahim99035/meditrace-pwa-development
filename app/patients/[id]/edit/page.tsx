@@ -10,7 +10,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export default async function EditPatientPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePageRole(['admin'])
+  await requirePageRole(['admin', 'nurse'])
   const { id } = await params
   const patient = await getPatientDetail(id)
   if (!patient) notFound()

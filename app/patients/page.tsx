@@ -8,5 +8,5 @@ export const dynamic = 'force-dynamic'
 export default async function PatientsPage() {
   const session = await requirePageSession()
   const role = (session.user as { role?: string }).role
-  return <PatientDirectory patients={await getPatientSummaries()} canManage={role === 'admin'} />
+  return <PatientDirectory patients={await getPatientSummaries()} canManage={role === 'admin' || role === 'nurse'} />
 }

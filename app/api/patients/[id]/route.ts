@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const current = await requireApiRole(['admin'])
+    const current = await requireApiRole(['admin', 'nurse'])
     if (!(await consumeRateLimit(`patient-edit:${current.user.id}`, 30, 60 * 60 * 1000))) {
       return NextResponse.json({ error: 'Too many patient changes. Try again later.' }, { status: 429 })
     }
@@ -28,7 +28,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const current = await requireApiRole(['admin'])
+    const current = await requireApiRole(['admin', 'nurse'])
     if (!(await consumeRateLimit(`patient-delete:${current.user.id}`, 30, 60 * 60 * 1000))) {
       return NextResponse.json({ error: 'Too many patient changes. Try again later.' }, { status: 429 })
     }

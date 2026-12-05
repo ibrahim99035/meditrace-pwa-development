@@ -18,11 +18,11 @@ export const dynamic = 'force-dynamic'
 
 export default async function PatientDetail({ params }: { params: Promise<{ id: string }> }) {
   const session = await requirePageSession()
-  const isAdmin = (session.user as { role?: string }).role === 'admin'
+  const role = (session.user as { role?: string }).role
   const { id } = await params
   const p = await getPatientDetail(id)
   if (!p) notFound()
-  const canManage = isAdmin && Boolean(p.isNew)
+  const canManage = (role === 'admin' || role === 'nurse') && Boolean(p.isNew)
 
   return (
     <div className="detail-page">
@@ -32,7 +32,7 @@ export default async function PatientDetail({ params }: { params: Promise<{ id: 
       <ProfileHeader patient={p} />
       {canManage && (
         <div className="record-admin-bar">
-          <span>Admin actions</span>
+          <span>Record actions</span>
           <Link className="button button-quiet" href={`/patients/${p.id}/edit`}>
             <Pencil size={14} /> Edit record
           </Link>
