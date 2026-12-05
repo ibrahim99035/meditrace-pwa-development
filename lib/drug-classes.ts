@@ -84,6 +84,27 @@ export const DRUG_CLASS_MAP: Record<string, string> = {
   esomeprazole: 'Proton pump inhibitors',
   bisoprolol: 'Beta blockers',
   methyldopa: 'Alpha-2 agonists',
+  penicillin: 'Penicillins',
+  cefotaxime: 'Cephalosporins',
+  cefotax: 'Cephalosporins',
+  ranitidine: 'H2 blockers',
+  ipratropium: 'Bronchodilators',
+  budesonide: 'Corticosteroids',
+  hydrocortisone: 'Corticosteroids',
+  spironolactone: 'Potassium-sparing diuretics',
+  'normal saline': 'IV fluids',
+  ns: 'IV fluids',
+  'sodium chloride': 'IV fluids',
+  ringer: 'IV fluids',
+  glucose: 'IV fluids',
+  dextrose: 'IV fluids',
+  'potassium chloride': 'Electrolytes',
+  kcl: 'Electrolytes',
+  'actrapid insulin': 'Insulins',
+  'regular insulin': 'Insulins',
+  'soluble insulin': 'Insulins',
+  'insulin infusion': 'Insulins',
+  cerebrolysin: 'Neurotrophic agents',
 }
 
 /**
@@ -134,6 +155,14 @@ const BRAND_ALIASES: Record<string, string> = {
   aldomet: 'methyldopa',
   insulatard: 'insulin',
   mixtard: 'insulin',
+  perfalgan: 'paracetamol',
+  protofix: 'pantoprazole',
+  cefotax: 'cefotaxime',
+  zantac: 'ranitidine',
+  atrovent: 'ipratropium',
+  pulmicort: 'budesonide',
+  aldactone: 'spironolactone',
+  actrapid: 'insulin',
 }
 
 export function normalizeDrugName(value: string): string {
@@ -155,12 +184,17 @@ export function resolveDrug(name: string): ResolvedDrug | null {
   const normalized = normalizeDrugName(name)
   if (!normalized) return null
 
-  if (DRUG_CLASS_MAP[normalized]) return { name, normalized, drugClass: DRUG_CLASS_MAP[normalized] }
+  const direct = DRUG_CLASS_MAP[normalized]
+  if (direct) return { name, normalized, drugClass: direct }
 
   const words = normalized.split(' ').filter((word) => !DOSE_WORDS.has(word) && !/^\d+$/.test(word))
+  if (words.includes('insulin')) return { name, normalized: 'insulin', drugClass: 'Insulins' }
+
   for (let length = Math.min(4, words.length); length > 0; length -= 1) {
     const candidate = words.slice(0, length).join(' ')
-    if (DRUG_CLASS_MAP[candidate]) return { name, normalized: candidate, drugClass: DRUG_CLASS_MAP[candidate] }
+    const resolvedName = BRAND_ALIASES[candidate] ?? candidate
+    const drugClass = DRUG_CLASS_MAP[resolvedName]
+    if (drugClass) return { name, normalized: resolvedName, drugClass }
   }
 
   return null

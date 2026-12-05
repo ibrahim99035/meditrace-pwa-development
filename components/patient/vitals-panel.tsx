@@ -25,7 +25,10 @@ export function VitalsPanel({ patient }: VitalsPanelProps) {
           <div className="vitals-chart">
             <ResponsiveContainer width="100%" height={220}>
               <LineChart
-                data={patient.vitalsHistory.map((r) => ({ month: r.date.slice(0, 7), systolic: Number(r.bloodPressure.split('/')[0]), diastolic: Number(r.bloodPressure.split('/')[1]) }))}
+                data={patient.vitalsHistory.map((r) => {
+                  const [systolic, diastolic] = r.bloodPressure.split('/')
+                  return { month: r.date.slice(0, 7), systolic: Number(systolic) || null, diastolic: Number(diastolic) || null }
+                })}
                 margin={{ top: 12, right: 8, left: -22, bottom: 0 }}
               >
                 <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#edf1f3" />
@@ -38,10 +41,10 @@ export function VitalsPanel({ patient }: VitalsPanelProps) {
             </ResponsiveContainer>
           </div>
           <div className="vital-summary">
-            <div><span>Latest BP</span><strong>{latest?.bloodPressure}<small> mmHg</small></strong></div>
+            <div><span>Latest BP</span><strong>{latest?.bloodPressure && latest.bloodPressure !== 'Not recorded' ? <>{latest.bloodPressure}<small> mmHg</small></> : '—'}</strong></div>
             <div><span>Heart rate</span><strong>{latest?.heartRate}<small> bpm</small></strong></div>
-            <div><span>SpO₂</span><strong>{latest?.spo2}<small>%</small></strong></div>
-            <div><span>Weight</span><strong>{latest?.weightKg}<small> kg</small></strong></div>
+            <div><span>SpO₂</span><strong>{latest?.spo2 != null ? <>{latest.spo2}<small>%</small></> : '—'}</strong></div>
+            <div><span>Weight</span><strong>{latest?.weightKg != null ? <>{latest.weightKg}<small> kg</small></> : '—'}</strong></div>
           </div>
         </>
       ) : (

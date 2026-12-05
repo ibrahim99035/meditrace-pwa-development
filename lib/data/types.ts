@@ -33,8 +33,8 @@ export type VitalsReading = {
   bloodPressure: string
   heartRate: number
   temperatureC: number
-  spo2: number
-  weightKg: number
+  spo2: number | null
+  weightKg: number | null
 }
 
 export type RecentVisit = {

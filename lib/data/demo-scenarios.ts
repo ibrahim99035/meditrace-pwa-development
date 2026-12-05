@@ -1,49 +1,41 @@
 import type { DemoScenario } from './types'
 
 /**
- * Deterministic demo cases. The seed generator creates an order for each
- * orderId below, so these IDs stay stable across regenerated snapshots.
+ * Deterministic demo cases wired to the graduation-project patients.
+ * Order IDs follow the seed generator: ORD-<case>-<medication>.
  */
 export const DEMO_SCENARIOS: DemoScenario[] = [
   {
     id: 'correct-match',
     label: 'Correct patient, safe drug',
-    description: 'Wristband WB-0001 matches an Amlodipine order for the same patient.',
-    wristbandId: 'WB-0001',
-    orderId: 'ORD-DEMO-OK',
+    description: 'Wristband 62591 (Omar Ahmed) matches his Paracetamol order.',
+    wristbandId: '62591',
+    orderId: 'ORD-05-01',
     expected: 'ok',
   },
   {
     id: 'wrong-patient',
     label: 'Wrong patient',
-    description: 'WB-0025 is scanned, but the selected Amoxicillin order belongs to WB-0026.',
-    wristbandId: 'WB-0025',
-    orderId: 'ORD-DEMO-WRONG',
+    description: 'Wristband 41276 (Hassan Mahmoud) is scanned, but the selected Cefazolin order belongs to Omar Ahmed.',
+    wristbandId: '41276',
+    orderId: 'ORD-05-02',
     expected: 'WRONG_PATIENT',
   },
   {
-    id: 'penicillin-amoxicillin',
-    label: 'Penicillin allergy vs Amoxicillin',
-    description: 'WB-0027 has a documented Penicillin allergy and the order is Amoxicillin.',
-    wristbandId: 'WB-0027',
-    orderId: 'ORD-DEMO-PCN',
-    expected: 'ALLERGY_CLASS',
+    id: 'penicillin-cefazolin',
+    label: 'Penicillin allergy vs Cefazolin',
+    description: 'Wristband 62591 (Omar Ahmed) has a documented Penicillin allergy and the order is Cefazolin.',
+    wristbandId: '62591',
+    orderId: 'ORD-05-02',
+    expected: 'ALLERGY_CROSS',
   },
   {
     id: 'unknown-drug',
     label: 'Unknown drug',
-    description: 'WB-0028 receives a drug that is not in the class map. The verifier must not show green.',
-    wristbandId: 'WB-0028',
-    orderId: 'ORD-DEMO-UNKNOWN',
+    description: 'Wristband 3725 (Saeed Salim) receives Kidimin, which is not in the class map. The verifier must not show green.',
+    wristbandId: '3725',
+    orderId: 'ORD-08-05',
     expected: 'UNKNOWN_DRUG',
-  },
-  {
-    id: 'no-allergy-data',
-    label: 'No allergy data',
-    description: 'WB-0029 has no documented allergies. The verifier asks for review instead of assuming safety.',
-    wristbandId: 'WB-0029',
-    orderId: 'ORD-DEMO-NODATA',
-    expected: 'NO_ALLERGY_DATA',
   },
 ]
 

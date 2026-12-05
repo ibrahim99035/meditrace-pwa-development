@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import { buildCaseOrders, buildCasePatients } from '../lib/data/cases'
+import { verifyAdministration } from '../lib/verification'
+
+const patients = buildCasePatients()
+const orders = buildCaseOrders(patients)
+
+function byWristband(wristband: string) {
+  const patient = patients.find((candidate) => candidate.wristbandId === wristband)
+  if (!patient) throw new Error(`No case patient for wristband ${wristband}`)
+  return patient
+}
+
+function orderFor(wristband: string, drugName: string) {
+  const patient = byWristband(wristband)
+  const order = orders.find((candidate) => candidate.patientId === patient.id && candidate.drugName === drugName)
+  if (!order) throw new Error(`No ${drugName} order for wristband ${wristband}`)
+  return order
+}
+
+describe('graduation case data', () => {
+  it('builds the 12 documented cases with unique wristbands', () => {
+    expect(patients).toHaveLength(12)
+    expect(new Set(patients.map((patient) => patient.wristbandId)).size).toBe(12)
+  })
+
+  it('keeps Omar as the documented Penicillin allergy case', () => {
+    const omar = byWristband('62591')
+    expect(omar.allergies).toEqual([expect.objectContaining({ substance: 'Penicillin', drugClass: 'Penicillins' })])
+    expect(orderFor('62591', 'Cefazolin').drugClass).toBe('Cephalosporins')
+  })
+
+  it('blocks Omar + Cefazolin with a cross-reactivity alert', () => {
+    const result = verifyAdministration({ scannedPatient: byWristband('62591'), order: orderFor('62591', 'Cefazolin') })
+    expect(result.status).toBe('blocked')
+    expect(result.alerts).toContain('ALLERGY_CROSS')
+  })
+
+  it('keeps the correct match safe and the wrong patient blocked', () => {
+    const correct = verifyAdministration({ scannedPatient: byWristband('62591'), order: orderFor('62591', 'Paracetamol') })
+    expect(correct.status).toBe('ok')
+
+    const wrong = verifyAdministration({ scannedPatient: byWristband('41276'), order: orderFor('62591', 'Cefazolin') })
+    expect(wrong.alerts).toContain('WRONG_PATIENT')
+  })
+})
