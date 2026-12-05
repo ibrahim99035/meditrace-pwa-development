@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Trash2, AlertTriangle } from 'lucide-react'
 
 type DeletePatientButtonProps = {
@@ -8,6 +9,7 @@ type DeletePatientButtonProps = {
 }
 
 export function DeletePatientButton({ id }: DeletePatientButtonProps) {
+  const router = useRouter()
   const [confirming, setConfirming] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -20,6 +22,8 @@ export function DeletePatientButton({ id }: DeletePatientButtonProps) {
       const body = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(body.error || 'The patient could not be deleted.')
       window.dispatchEvent(new CustomEvent('meditrace:patient-deleted', { detail: { id } }))
+      router.push('/patients')
+      router.refresh()
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'The patient could not be deleted.')
     } finally {

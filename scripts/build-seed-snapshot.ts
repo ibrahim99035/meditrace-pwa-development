@@ -4,7 +4,7 @@ import { buildCaseOrders, buildCasePatients, buildOfflinePatients } from '../lib
 
 /**
  * Emits the demo snapshot from the graduation-project case files in
- * lib/data/cases.json. No random data: the same 12 cases on every build.
+ * lib/data/cases.json. No random data: the same 14 cases on every build.
  */
 function main() {
   const patients = buildCasePatients()

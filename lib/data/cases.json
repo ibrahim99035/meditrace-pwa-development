@@ -1,7 +1,7 @@
 {
   "meta": {
     "project": "MediTrace graduation project (nursing school demo, fictional patients)",
-    "patientCount": 12,
+    "patientCount": 14,
     "targetPatientCount": 14,
     "conventions": {
       "null": "Not stated in the source file (for drugAllergies: allergy status NOT documented, which is different from 'no allergies').",
@@ -14,7 +14,8 @@
       "هيثم_سعيد.pdf": ["case-05", "case-06"],
       "ولاء_عيد_2.pdf": ["case-07", "case-08"],
       "Clinical_Cases_Warda_Thabet_Ali.docx": ["case-09", "case-10"],
-      "هديرايمن.png (screenshot)": ["case-11", "case-12"]
+      "هديرايمن.png (screenshot)": ["case-11", "case-12"],
+      "Fictional cases created for the MediTrace classroom demo": ["case-13", "case-14"]
     }
   },
   "patients": [
@@ -608,6 +609,286 @@
         "Lab units are not shown in the screenshot; the reference ranges look like mg/dL (urea, creatinine) and U/L (ALT, AST) and g/dL (albumin, Hb), but they are not in the file.",
         "The screenshot ends at the start of what looks like a third patient ('No previous history of diabetes mellitus.'); that patient is not included.",
         "Lab line 'Hb' is partly cut off at the start in the screenshot."
+      ]
+    },
+    {
+      "id": "case-13",
+      "medicalNumber": "84512",
+      "name": "Nadia Mostafa El-Sayed",
+      "age": 67,
+      "gender": "Female",
+      "education": "Educated",
+      "occupation": "Retired teacher",
+      "maritalStatus": "Widowed",
+      "unit": "Medical Intensive Care Unit (ICU)",
+      "dateOfAdmission": "02/12/2026",
+      "dateOfAdmissionIso": "2026-12-02",
+      "chiefComplaint": "Worsening shortness of breath, productive cough, and fever for 3 days.",
+      "finalDiagnosis": "Acute exacerbation of chronic obstructive pulmonary disease (COPD) with type 2 respiratory failure.",
+      "medicalHistory": "COPD for 12 years and hypertension for 8 years. Ex-smoker with a 20 pack-year history.",
+      "drugAllergies": [],
+      "surgicalHistory": "No surgical history.",
+      "familyHistory": "No known hereditary or chronic diseases.",
+      "presentHealthHistory": "A 67-year-old female patient was admitted with progressive shortness of breath, a productive cough with purulent sputum, and fever for three days. She reported reduced exercise tolerance and could not complete sentences. On assessment, she was tachypneic with oxygen saturation of 86% on room air and diffuse expiratory wheezes. Arterial blood gases showed type 2 respiratory failure. The physician requested a chest X-ray, CBC, CRP, electrolytes, and renal function tests. She was admitted to the ICU for controlled oxygen therapy, nebulized bronchodilators, systemic corticosteroids, antibiotics, and close monitoring.",
+      "vitalSigns": {
+        "temperatureC": 38.4,
+        "pulseBpm": 112,
+        "respiratoryRate": 28,
+        "bloodPressure": "148/92",
+        "spo2": "86%"
+      },
+      "labInvestigations": [
+        {
+          "name": "WBCs",
+          "value": 14.2,
+          "unit": "×10³/mm³",
+          "referenceRange": "4–10"
+        },
+        {
+          "name": "Hemoglobin (Hb)",
+          "value": 13.1,
+          "unit": "g/dL",
+          "referenceRange": "12–15"
+        },
+        {
+          "name": "Platelets",
+          "value": 240,
+          "unit": "×10³/mm³",
+          "referenceRange": "150–450"
+        },
+        {
+          "name": "CRP",
+          "value": 48,
+          "unit": "mg/L",
+          "referenceRange": "0–5"
+        },
+        {
+          "name": "Urea",
+          "value": 32,
+          "unit": "mg/dL",
+          "referenceRange": "15–45"
+        },
+        {
+          "name": "Creatinine",
+          "value": 0.9,
+          "unit": "mg/dL",
+          "referenceRange": "0.6–1.3"
+        },
+        {
+          "name": "Potassium (K)",
+          "value": 4.2,
+          "unit": "mmol/L",
+          "referenceRange": "3.5–5.3"
+        },
+        {
+          "name": "Sodium (Na)",
+          "value": 138,
+          "unit": "mmol/L",
+          "referenceRange": "135–145"
+        },
+        {
+          "name": "pH",
+          "value": 7.31,
+          "unit": null,
+          "referenceRange": "7.35–7.45"
+        },
+        {
+          "name": "PCO₂",
+          "value": 58,
+          "unit": "mmHg",
+          "referenceRange": "35–45"
+        },
+        {
+          "name": "HCO₃",
+          "value": 28,
+          "unit": "mmol/L",
+          "referenceRange": "22–26"
+        }
+      ],
+      "connections": [
+        "Peripheral cannula, left forearm",
+        "Urinary catheter"
+      ],
+      "medications": [
+        {
+          "name": "Ipratropium bromide",
+          "dose": "0.5 mg",
+          "frequency": "every 6 hours",
+          "route": "Nebulizer"
+        },
+        {
+          "name": "Salbutamol",
+          "dose": "2.5 mg",
+          "frequency": "every 6 hours",
+          "route": "Nebulizer"
+        },
+        {
+          "name": "Hydrocortisone",
+          "dose": "100 mg",
+          "frequency": "every 8 hours",
+          "route": "IV"
+        },
+        {
+          "name": "Ceftriaxone",
+          "dose": "1 g",
+          "frequency": "once daily",
+          "route": "IV"
+        },
+        {
+          "name": "Enoxaparin",
+          "dose": "40 mg",
+          "frequency": "once daily",
+          "route": "SC"
+        },
+        {
+          "name": "Pantoprazole",
+          "dose": "40 mg",
+          "frequency": "once daily",
+          "route": "IV"
+        },
+        {
+          "name": "Normal saline 0.9%",
+          "dose": "500 mL",
+          "frequency": "over 2 hours",
+          "route": "IV"
+        }
+      ],
+      "dataNotes": [
+        "Fictional case created for the MediTrace classroom demo. Not a real patient."
+      ]
+    },
+    {
+      "id": "case-14",
+      "medicalNumber": "61047",
+      "name": "Karim Adel Fahmy",
+      "age": 45,
+      "gender": "Male",
+      "education": "Educated",
+      "occupation": "Accountant",
+      "maritalStatus": "Married",
+      "unit": "Medical Unit",
+      "dateOfAdmission": "03/12/2026",
+      "dateOfAdmissionIso": "2026-12-03",
+      "chiefComplaint": "Fever, dysuria, right flank pain, and confusion for 2 days.",
+      "finalDiagnosis": "Sepsis secondary to acute pyelonephritis.",
+      "medicalHistory": "Type 2 diabetes mellitus for 6 years. No known drug allergies.",
+      "drugAllergies": [],
+      "surgicalHistory": "No surgical history.",
+      "familyHistory": "Father has type 2 diabetes mellitus.",
+      "presentHealthHistory": "A 45-year-old male patient was admitted with high fever, burning micturition, right flank pain, nausea, and new confusion for two days. He has a six-year history of type 2 diabetes mellitus. On assessment, he was febrile and hypotensive, with right costovertebral angle tenderness. Laboratory tests showed leukocytosis, elevated CRP and lactate, and impaired renal function. Urine analysis was consistent with infection. The physician diagnosed sepsis secondary to acute pyelonephritis and ordered intravenous fluids, antibiotics, antipyretics, and close monitoring of vital signs and urine output.",
+      "vitalSigns": {
+        "temperatureC": 39.1,
+        "pulseBpm": 118,
+        "respiratoryRate": 24,
+        "bloodPressure": "96/60",
+        "spo2": "94%"
+      },
+      "labInvestigations": [
+        {
+          "name": "WBCs",
+          "value": 18.6,
+          "unit": "×10³/mm³",
+          "referenceRange": "4–10"
+        },
+        {
+          "name": "Hemoglobin (Hb)",
+          "value": 12.4,
+          "unit": "g/dL",
+          "referenceRange": "12–15"
+        },
+        {
+          "name": "Platelets",
+          "value": 310,
+          "unit": "×10³/mm³",
+          "referenceRange": "150–450"
+        },
+        {
+          "name": "CRP",
+          "value": 120,
+          "unit": "mg/L",
+          "referenceRange": "0–5"
+        },
+        {
+          "name": "Lactate",
+          "value": 3.8,
+          "unit": "mmol/L",
+          "referenceRange": "0.5–2.2"
+        },
+        {
+          "name": "Urea",
+          "value": 42,
+          "unit": "mg/dL",
+          "referenceRange": "15–45"
+        },
+        {
+          "name": "Creatinine",
+          "value": 1.4,
+          "unit": "mg/dL",
+          "referenceRange": "0.6–1.3"
+        },
+        {
+          "name": "Potassium (K)",
+          "value": 4.8,
+          "unit": "mmol/L",
+          "referenceRange": "3.5–5.3"
+        },
+        {
+          "name": "Sodium (Na)",
+          "value": 133,
+          "unit": "mmol/L",
+          "referenceRange": "135–145"
+        },
+        {
+          "name": "Random Blood Sugar",
+          "value": 210,
+          "unit": "mg/dL",
+          "referenceRange": "70–140"
+        }
+      ],
+      "connections": [
+        "Peripheral cannula, right hand",
+        "Urinary catheter"
+      ],
+      "medications": [
+        {
+          "name": "Ceftriaxone",
+          "dose": "1 g",
+          "frequency": "once daily",
+          "route": "IV"
+        },
+        {
+          "name": "Gentamicin",
+          "dose": "5 mg/kg",
+          "frequency": "once daily",
+          "route": "IV"
+        },
+        {
+          "name": "Paracetamol",
+          "dose": "1 g",
+          "frequency": "every 6 hours as needed",
+          "route": "IV"
+        },
+        {
+          "name": "Normal saline 0.9%",
+          "dose": "500 mL",
+          "frequency": "over 1 hour",
+          "route": "IV"
+        },
+        {
+          "name": "Regular insulin",
+          "dose": "6 units",
+          "frequency": "every 6 hours with meals",
+          "route": "SC"
+        },
+        {
+          "name": "Ondansetron",
+          "dose": "4 mg",
+          "frequency": "every 8 hours as needed",
+          "route": "IV"
+        }
+      ],
+      "dataNotes": [
+        "Fictional case created for the MediTrace classroom demo. Not a real patient."
       ]
     }
   ]

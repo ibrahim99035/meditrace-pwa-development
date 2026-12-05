@@ -6,6 +6,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export default async function PatientsPage() {
-  await requirePageSession()
-  return <PatientDirectory patients={await getPatientSummaries()} />
+  const session = await requirePageSession()
+  const role = (session.user as { role?: string }).role
+  return <PatientDirectory patients={await getPatientSummaries()} canManage={role === 'admin'} />
 }

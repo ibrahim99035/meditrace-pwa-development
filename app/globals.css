@@ -148,3 +148,9 @@
 .dark .drug-label-match.match{background:#1d3833;border-color:#2b5148;color:#8fe0cd}
 .dark .drug-label-match.mismatch{background:#3a3021;border-color:#5a4a2e;color:#f0c987}
 .dark .drug-label-match.unknown{background:var(--surface-soft);border-color:var(--line);color:var(--muted)}
+.record-admin-bar{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin:-6px 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);font-size:9px;color:#7b8a8e}
+.record-admin-bar>span{flex:1;font-weight:650;color:#6d7c80}
+.delete-patient-button{display:inline-flex;align-items:center;gap:6px}
+.delete-button{color:#b35d57;border-color:#f0d9d7;background:#fff8f7}
+.delete-button:hover{background:#fff0ef}
+@media(max-width:550px){.record-admin-bar{flex-wrap:wrap;justify-content:flex-start}.record-admin-bar>span{flex-basis:100%}}

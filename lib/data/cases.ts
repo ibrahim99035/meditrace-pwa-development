@@ -79,6 +79,8 @@ const CONDITIONS: Record<string, string[]> = {
   'case-10': [],
   'case-11': [],
   'case-12': ['Hypertension', 'Type 2 diabetes'],
+  'case-13': ['COPD', 'Hypertension'],
+  'case-14': ['Type 2 diabetes'],
 }
 
 /** Not present in the source files; only non-clinical identifiers are invented. */

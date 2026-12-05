@@ -19,9 +19,14 @@ function orderFor(wristband: string, drugName: string) {
 }
 
 describe('graduation case data', () => {
-  it('builds the 12 documented cases with unique wristbands', () => {
-    expect(patients).toHaveLength(12)
-    expect(new Set(patients.map((patient) => patient.wristbandId)).size).toBe(12)
+  it('builds the 14-case demo roster with unique wristbands', () => {
+    expect(patients).toHaveLength(14)
+    expect(new Set(patients.map((patient) => patient.wristbandId)).size).toBe(14)
+  })
+
+  it('includes the two fictional demo cases', () => {
+    expect(byWristband('84512').fullName).toBe('Nadia Mostafa El-Sayed')
+    expect(byWristband('61047').fullName).toBe('Karim Adel Fahmy')
   })
 
   it('keeps Omar as the documented Penicillin allergy case', () => {

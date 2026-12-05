@@ -21,7 +21,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const current = await requireApiRole(['admin', 'nurse'])
+    const current = await requireApiRole(['admin'])
     if (!(await consumeRateLimit(`patient-create:${current.user.id}`, 20, 60 * 60 * 1000))) {
       return NextResponse.json({ error: 'Too many patient records were submitted. Try again later.' }, { status: 429 })
     }

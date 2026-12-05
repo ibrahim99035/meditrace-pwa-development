@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { PatientForm } from '@/components/patient-form'
-import { requirePageSession } from '@/lib/server-auth'
+import { requirePageRole } from '@/lib/server-auth'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 export default async function NewPatientPage() {
-  await requirePageSession()
+  await requirePageRole(['admin'])
   return (
     <div className="patients-page">
       <Link className="back-link" href="/patients"><ArrowLeft size={15} /> Back to patients</Link>

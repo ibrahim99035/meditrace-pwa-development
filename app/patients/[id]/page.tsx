@@ -1,8 +1,9 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Pencil } from 'lucide-react'
 import { getPatientDetail } from '@/lib/patients'
 import { requirePageSession } from '@/lib/server-auth'
+import { DeletePatientButton } from '@/components/delete-patient-button'
 import { ProfileHeader } from '@/components/patient/profile-header'
 import { HealthOverview } from '@/components/patient/health-overview'
 import { VitalsPanel } from '@/components/patient/vitals-panel'
@@ -16,10 +17,12 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export default async function PatientDetail({ params }: { params: Promise<{ id: string }> }) {
-  await requirePageSession()
+  const session = await requirePageSession()
+  const isAdmin = (session.user as { role?: string }).role === 'admin'
   const { id } = await params
   const p = await getPatientDetail(id)
   if (!p) notFound()
+  const canManage = isAdmin && Boolean(p.isNew)
 
   return (
     <div className="detail-page">
@@ -27,6 +30,15 @@ export default async function PatientDetail({ params }: { params: Promise<{ id: 
         <ArrowLeft size={15} /> Back to patients
       </Link>
       <ProfileHeader patient={p} />
+      {canManage && (
+        <div className="record-admin-bar">
+          <span>Admin actions</span>
+          <Link className="button button-quiet" href={`/patients/${p.id}/edit`}>
+            <Pencil size={14} /> Edit record
+          </Link>
+          <DeletePatientButton id={p.id} />
+        </div>
+      )}
       <div className="detail-layout">
         <div className="detail-main-column">
           <HealthOverview patient={p} />
