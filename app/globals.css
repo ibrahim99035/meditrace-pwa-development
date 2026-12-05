@@ -127,3 +127,24 @@
 .history-result.blocked{background:#fff1f0;color:#bd4b4b}
 .history-alerts{flex:1 0 100%;color:#bd4b4b;font-size:9px;line-height:1.4}
 .dark .history-alerts{color:#f08a86}
+
+/* Drug label OCR check */
+.drug-label-check{display:flex;flex-direction:column;gap:9px;margin-top:14px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+.drug-label-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.drug-label-head>div{min-width:0}
+.drug-label-head h3{margin:0;font-size:12px}
+.drug-label-head p{margin:3px 0 0;font-size:10px;color:var(--muted);line-height:1.5}
+.drug-label-head .button{flex:0 0 auto}
+.drug-label-progress{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;color:var(--muted)}
+.drug-label-bar{height:5px;border-radius:99px;background:var(--line);overflow:hidden}
+.drug-label-bar span{display:block;height:100%;border-radius:inherit;background:var(--teal);transition:width .2s}
+.drug-label-match{margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:10px;font-weight:600;line-height:1.45}
+.drug-label-match.match{background:#eefaf6;border-color:#cdeee5;color:#1b7f6d}
+.drug-label-match.mismatch{background:#fff6e8;border-color:#f0d9b0;color:#8a5b16}
+.drug-label-match.unknown{background:var(--surface);border-color:var(--line);color:var(--muted)}
+.drug-label-text{margin:6px 0 0;padding:9px 10px;max-height:130px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;line-height:1.5;white-space:pre-wrap}
+.drug-label-note{margin:0;font-size:10px;color:var(--muted);line-height:1.5}
+.drug-label-check summary{cursor:pointer}
+.dark .drug-label-match.match{background:#1d3833;border-color:#2b5148;color:#8fe0cd}
+.dark .drug-label-match.mismatch{background:#3a3021;border-color:#5a4a2e;color:#f0c987}
+.dark .drug-label-match.unknown{background:var(--surface-soft);border-color:var(--line);color:var(--muted)}

@@ -9,6 +9,7 @@ import { AlertScreen } from '@/components/verify/alert-screen'
 import { DemoScenarios } from '@/components/verify/demo-scenarios'
 import { RightsChecklist } from '@/components/verify/rights-checklist'
 import { VerificationHistory } from '@/components/verify/verification-history'
+import { DrugLabelCheck } from '@/components/verify/drug-label-check'
 import { DEMO_SCENARIOS } from '@/lib/data/demo-scenarios'
 import type { DemoScenario, PatientSummary } from '@/lib/data/types'
 import type { MedicationOrder } from '@/lib/data/types'
@@ -527,6 +528,8 @@ function OrderStep({ state, dispatch, loadOrders, handleSelectOrder, onCheckResu
         </div>
 
         {state.error && <p className="scan-error" role="alert">{state.error}</p>}
+
+        {state.selectedOrder && <DrugLabelCheck order={state.selectedOrder} />}
 
         {state.selectedOrder && (
           <div className="form-actions">
