@@ -16,7 +16,7 @@ export default async function VerifyPage() {
         <div>
           <div className="eyebrow"><span className="eyebrow-line" /> MEDICATION VERIFICATION</div>
           <h1>Verify administration</h1>
-          <p>Scan the wristband, choose the order, complete the six rights. The server re-checks every request.</p>
+          <p>Scan the wristband QR, read the printed ID with OCR, choose the order, complete the six rights. The server re-checks every request.</p>
         </div>
       </div>
       <section className="panel verify-shell">

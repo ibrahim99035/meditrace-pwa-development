@@ -10,6 +10,7 @@ type TesseractLoggerMessage = {
 
 type TesseractWorker = {
   recognize: (image: File | Blob | string) => Promise<{ data: { text: string } }>
+  setParameters?: (params: Record<string, string>) => Promise<void>
   terminate: () => Promise<void>
 }
 
@@ -96,6 +97,35 @@ export async function recognizeLabel(
   })
 
   try {
+    const { data } = await worker.recognize(file)
+    return data.text ?? ''
+  } finally {
+    await worker.terminate().catch(() => undefined)
+  }
+}
+
+/**
+ * Reads a printed wristband/patient ID. The whitelist keeps the engine focused
+ * on the characters used by MediTrace IDs instead of names and other text.
+ */
+export async function recognizePatientId(
+  file: File,
+  onProgress?: (progress: OcrProgress) => void,
+): Promise<string> {
+  const Tesseract = await loadTesseract()
+  const worker = await Tesseract.createWorker('eng', 1, {
+    logger: (message) => {
+      onProgress?.({
+        status: message.status,
+        progress: Math.round((message.progress ?? 0) * 100),
+      })
+    },
+  })
+
+  try {
+    await worker.setParameters?.({
+      tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789- ',
+    })
     const { data } = await worker.recognize(file)
     return data.text ?? ''
   } finally {

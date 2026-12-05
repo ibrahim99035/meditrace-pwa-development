@@ -19,6 +19,8 @@ export function useScanner({ onCode }: { onCode: (raw: string) => void }) {
     setActive(false)
   }, [])
 
+  const clearFailure = useCallback(() => setFailure(null), [])
+
   const handleCode = useCallback((raw: string) => {
     const now = Date.now()
     const last = lastCodeRef.current
@@ -85,6 +87,6 @@ export function useScanner({ onCode }: { onCode: (raw: string) => void }) {
     start,
     stop,
     scanPhoto,
-    clearFailure: () => setFailure(null),
+    clearFailure,
   }
 }

@@ -1,16 +1,19 @@
 'use client'
 
-import { useCallback, useEffect, useReducer, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { ArrowRight as ArrowRightIcon, Check } from 'lucide-react'
 import { useLocale } from '@/components/locale-provider'
 import { parseScannedCode } from '@/lib/scan/parse-code'
 import { useScanner } from '@/components/scan/use-scanner'
+import { cameraMessage, type CameraFailure } from '@/lib/scan/engines'
 import { AlertScreen } from '@/components/verify/alert-screen'
 import { DemoScenarios } from '@/components/verify/demo-scenarios'
 import { RightsChecklist } from '@/components/verify/rights-checklist'
 import { VerificationHistory } from '@/components/verify/verification-history'
 import { DrugLabelCheck } from '@/components/verify/drug-label-check'
 import { DEMO_SCENARIOS } from '@/lib/data/demo-scenarios'
+import { extractPatientIdCandidates, type PatientIdCandidate } from '@/lib/ocr/patient-id'
+import { recognizePatientId, type OcrProgress } from '@/lib/ocr/tesseract'
 import type { DemoScenario, PatientSummary } from '@/lib/data/types'
 import type { MedicationOrder } from '@/lib/data/types'
 
@@ -114,6 +117,54 @@ function reducer(state: VerifyState, action: VerifyAction): VerifyState {
   }
 }
 
+const INITIAL_OCR_PROGRESS: OcrProgress = { status: '', progress: 0 }
+
+function patientIdProgressText({ status, progress }: OcrProgress): string {
+  switch (status) {
+    case 'loading tesseract core':
+      return 'Loading OCR engine…'
+    case 'initializing tesseract':
+      return 'Starting OCR engine…'
+    case 'loading language traineddata':
+      return 'Loading English text data…'
+    case 'initializing api':
+      return 'Preparing OCR…'
+    case 'recognizing text':
+      return `Reading patient ID… ${progress}%`
+    default:
+      return 'Reading patient ID…'
+  }
+}
+
+async function lookupOcrCandidates(candidates: PatientIdCandidate[]): Promise<PatientSummary[]> {
+  const seen = new Set<string>()
+  const results = await Promise.all(
+    candidates.map(async (candidate) => {
+      const key = `${candidate.kind}:${candidate.value}`
+      if (seen.has(key)) return null
+      seen.add(key)
+
+      const parameter = candidate.kind === 'patient' ? 'id' : 'wristband'
+      try {
+        const response = await fetch(
+          `/api/patients/lookup?${parameter}=${encodeURIComponent(candidate.value)}`,
+          { credentials: 'same-origin', cache: 'no-store' },
+        )
+        if (!response.ok) return null
+        return (await response.json()) as PatientSummary
+      } catch {
+        return null
+      }
+    }),
+  )
+
+  const unique = new Map<string, PatientSummary>()
+  for (const patient of results) {
+    if (patient) unique.set(patient.id, patient)
+  }
+  return [...unique.values()]
+}
+
 type VerifyFlowProps = {
   currentUser: { id: string; name: string; role?: string }
 }
@@ -122,17 +173,24 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
   const { dir } = useLocale()
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
   const [manualValue, setManualValue] = useState('')
-  const { videoRef, active, starting, failure, start, stop, scanPhoto } = useScanner({
-    onCode: (code) => dispatch({ type: 'SCAN_CODE', code }),
-  })
+  const [ocrBusy, setOcrBusy] = useState(false)
+  const [ocrProgress, setOcrProgress] = useState<OcrProgress>(INITIAL_OCR_PROGRESS)
+  const [ocrError, setOcrError] = useState<string | null>(null)
+  const [ocrText, setOcrText] = useState('')
+  const [ocrMatches, setOcrMatches] = useState<PatientSummary[]>([])
+  const ocrRunRef = useRef(0)
 
-  const isRtl = dir === 'rtl'
-  const allRights = ['rightPatient', 'rightDrug', 'rightDose', 'rightRoute', 'rightTime', 'rightDocumentation']
-  const rightsComplete = allRights.every((key) => state.rights[key] === true)
-  const result = state.result
-  const canGoToRights = result !== null && result.status !== 'blocked' && (!result.requiresOverrideReason || Boolean(state.overrideReason.trim()))
+  const resetOcr = useCallback(() => {
+    ocrRunRef.current += 1
+    setOcrBusy(false)
+    setOcrProgress(INITIAL_OCR_PROGRESS)
+    setOcrError(null)
+    setOcrText('')
+    setOcrMatches([])
+  }, [])
 
   const lookUp = useCallback(async (value: string) => {
+    resetOcr()
     const origin = typeof location !== 'undefined' ? location.origin : ''
     const parsed = parseScannedCode(value, origin)
     if (parsed.kind === 'invalid') {
@@ -158,7 +216,21 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
     } catch {
       dispatch({ type: 'LOOKUP_FAILURE', message: 'The verification could not be completed. Nothing was recorded.' })
     }
-  }, [])
+  }, [resetOcr])
+
+  const handleScannedCode = useCallback((code: string) => {
+    void lookUp(code)
+  }, [lookUp])
+
+  const { videoRef, active, starting, failure, start, stop, scanPhoto, clearFailure } = useScanner({
+    onCode: handleScannedCode,
+  })
+
+  const isRtl = dir === 'rtl'
+  const allRights = ['rightPatient', 'rightDrug', 'rightDose', 'rightRoute', 'rightTime', 'rightDocumentation']
+  const rightsComplete = allRights.every((key) => state.rights[key] === true)
+  const result = state.result
+  const canGoToRights = result !== null && result.status !== 'blocked' && (!result.requiresOverrideReason || Boolean(state.overrideReason.trim()))
 
   useEffect(() => {
     const patientParam = new URLSearchParams(window.location.search).get('patient')
@@ -181,6 +253,8 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
   }, [state.patient])
 
   const handleScanStart = async () => {
+    resetOcr()
+    clearFailure()
     try {
       await start()
     } catch {
@@ -194,6 +268,96 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
     if (!value) return
     dispatch({ type: 'MANUAL_ENTER', value })
     await lookUp(value)
+  }
+
+  const runPatientIdOcr = useCallback(async (file: File) => {
+    const runId = ocrRunRef.current + 1
+    ocrRunRef.current = runId
+    clearFailure()
+    setOcrBusy(true)
+    setOcrProgress(INITIAL_OCR_PROGRESS)
+    setOcrError(null)
+    setOcrText('')
+    setOcrMatches([])
+
+    try {
+      const text = await recognizePatientId(file, (next) => {
+        if (ocrRunRef.current === runId) setOcrProgress(next)
+      })
+      if (ocrRunRef.current !== runId) return
+
+      const trimmed = text.trim()
+      setOcrText(trimmed)
+      const candidates = extractPatientIdCandidates(trimmed).slice(0, 8)
+      if (candidates.length === 0) {
+        setOcrError('No patient ID or wristband number was found in that image. Retake the photo or enter the ID manually.')
+        return
+      }
+
+      const patients = await lookupOcrCandidates(candidates)
+      if (ocrRunRef.current !== runId) return
+      if (patients.length === 0) {
+        setOcrError('An ID was read, but no patient matched it. Check the wristband and try again.')
+        return
+      }
+      setOcrMatches(patients)
+    } catch {
+      if (ocrRunRef.current === runId) {
+        setOcrError('The ID scan is unavailable. Check the wristband manually or use the QR code.')
+      }
+    } finally {
+      if (ocrRunRef.current === runId) setOcrBusy(false)
+    }
+  }, [clearFailure])
+
+  const captureFrameForOcr = useCallback(async () => {
+    if (ocrBusy) return
+    const video = videoRef.current
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setOcrError('The camera preview is not ready yet. Wait a moment and try again.')
+      return
+    }
+
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    const context = canvas.getContext('2d')
+    if (!context) {
+      setOcrError('The camera frame could not be captured. Use a photo or enter the ID manually.')
+      return
+    }
+
+    context.drawImage(video, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, 'image/jpeg', 0.92)
+    })
+    if (!blob) {
+      setOcrError('The camera frame could not be captured. Use a photo or enter the ID manually.')
+      return
+    }
+
+    await runPatientIdOcr(new File([blob], 'wristband-id.jpg', { type: 'image/jpeg' }))
+  }, [ocrBusy, runPatientIdOcr, videoRef])
+
+  const handleOcrRequest = () => {
+    if (ocrBusy) return
+    if (active) {
+      void captureFrameForOcr()
+      return
+    }
+    document.getElementById('verify-ocr-photo')?.click()
+  }
+
+  const handleOcrFile = (file: File | undefined) => {
+    if (file) void runPatientIdOcr(file)
+  }
+
+  const handleUseOcrPatient = (patient: PatientSummary) => {
+    resetOcr()
+    clearFailure()
+    stop()
+    dispatch({ type: 'SCAN_CODE', code: patient.id })
+    dispatch({ type: 'LOOKUP_SUCCESS', patient })
   }
 
   const handleSelectOrder = (order: MedicationOrder) => {
@@ -305,6 +469,8 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
   }
 
   const handleReset = () => {
+    resetOcr()
+    clearFailure()
     dispatch({ type: 'RESET' })
     setManualValue('')
     stop()
@@ -342,6 +508,15 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
           failure={failure}
           stop={stop}
           scanPhoto={scanPhoto}
+          ocrBusy={ocrBusy}
+          ocrProgress={ocrProgress}
+          ocrError={ocrError}
+          ocrText={ocrText}
+          ocrMatches={ocrMatches}
+          onOcrRequest={handleOcrRequest}
+          onOcrFile={handleOcrFile}
+          onUseOcrPatient={handleUseOcrPatient}
+          onDismissOcr={resetOcr}
           isRtl={isRtl}
         />
       )}
@@ -396,9 +571,18 @@ type WristbandStepProps = {
   videoRef: React.RefObject<HTMLVideoElement | null>
   active: boolean
   starting: boolean
-  failure: string | null
+  failure: CameraFailure | null
   stop: () => void
   scanPhoto: (file: File | undefined) => Promise<void>
+  ocrBusy: boolean
+  ocrProgress: OcrProgress
+  ocrError: string | null
+  ocrText: string
+  ocrMatches: PatientSummary[]
+  onOcrRequest: () => void
+  onOcrFile: (file: File | undefined) => void
+  onUseOcrPatient: (patient: PatientSummary) => void
+  onDismissOcr: () => void
   isRtl: boolean
 }
 
@@ -414,13 +598,22 @@ function WristbandStep({
   failure,
   stop,
   scanPhoto,
+  ocrBusy,
+  ocrProgress,
+  ocrError,
+  ocrText,
+  ocrMatches,
+  onOcrRequest,
+  onOcrFile,
+  onUseOcrPatient,
+  onDismissOcr,
   isRtl,
 }: WristbandStepProps) {
   return (
     <section className="verify-step" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="step-panel">
         <h2>Scan wristband</h2>
-        <p>Point the camera at the wristband QR code, or enter the wristband ID.</p>
+        <p>Point the camera at the wristband QR code. If the QR will not scan, use OCR to read the printed patient ID or wristband number.</p>
 
         <div className="scanner-card">
           <video ref={videoRef} className="scanner-video" autoPlay playsInline muted />
@@ -438,28 +631,115 @@ function WristbandStep({
           )}
         </div>
 
-        {failure && <p className="scan-error" role="alert">{failure}</p>}
-        <button className="button" onClick={active ? stop : handleScanStart} disabled={starting}>
-          {active ? 'Stop camera' : 'Start camera'}
-        </button>
-        <button className="button button-quiet" onClick={() => document.getElementById('verify-photo')?.click()}>
-          Take photo
-        </button>
+        {failure && (
+          <p className="scan-error" role="alert">
+            {failure === 'error'
+              ? 'No QR code was found or the scan failed. Use Read ID with OCR, take another photo, or enter the ID manually.'
+              : cameraMessage(failure)}
+          </p>
+        )}
+
+        <div className="scan-actions verify-scan-actions">
+          <button className="button" onClick={active ? stop : handleScanStart} disabled={starting}>
+            {active ? 'Stop camera' : 'Start camera'}
+          </button>
+          <button className="button button-quiet" onClick={() => document.getElementById('verify-photo')?.click()}>
+            Take QR photo
+          </button>
+          <button className="button button-quiet" onClick={onOcrRequest} disabled={starting || ocrBusy}>
+            {ocrBusy ? 'Reading ID…' : active ? 'Read ID from camera' : 'Read ID from photo'}
+          </button>
+        </div>
+
         <input
           id="verify-photo"
           className="sr-only"
           type="file"
           accept="image/*"
           capture="environment"
-          onChange={(event) => scanPhoto(event.target.files?.[0])}
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            void scanPhoto(file)
+          }}
         />
+        <input
+          id="verify-ocr-photo"
+          className="sr-only"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={ocrBusy}
+          aria-label="Take or choose a wristband ID photo"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            onOcrFile(file)
+          }}
+        />
+
+        {ocrBusy && (
+          <div className="id-ocr-progress" role="status">
+            <span>{patientIdProgressText(ocrProgress)}</span>
+            {ocrProgress.status === 'recognizing text' && (
+              <div className="id-ocr-bar" aria-hidden="true">
+                <span style={{ width: `${ocrProgress.progress}%` }} />
+              </div>
+            )}
+          </div>
+        )}
+        {ocrBusy && ocrProgress.status !== 'recognizing text' && (
+          <p className="id-ocr-note">The first ID scan downloads the OCR engine and may take a moment.</p>
+        )}
+
+        {ocrError && <p className="scan-error" role="alert">{ocrError}</p>}
+
+        {ocrMatches.length > 0 && (
+          <div className="id-ocr-result" role="status">
+            <div>
+              <strong>Patient ID read from the image</strong>
+              <p>
+                {ocrMatches.length > 1
+                  ? 'More than one patient matched the text. Choose the patient on the wristband.'
+                  : 'Check the wristband and confirm the patient before continuing.'}
+              </p>
+            </div>
+            {ocrMatches.map((patient) => (
+              <button
+                key={patient.id}
+                type="button"
+                className="id-ocr-candidate"
+                onClick={() => onUseOcrPatient(patient)}
+              >
+                <span className="avatar">
+                  {patient.fullName.split(' ').filter(Boolean).map((name) => name[0]).slice(0, 2).join('')}
+                </span>
+                <span className="id-ocr-person">
+                  <strong>{patient.fullName}</strong>
+                  <small>{patient.id}{patient.wristbandId ? ` · ${patient.wristbandId}` : ''}</small>
+                </span>
+                <span className="id-ocr-use">Use patient</span>
+              </button>
+            ))}
+            <button className="button button-quiet id-ocr-dismiss" type="button" onClick={onDismissOcr}>
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {ocrText && (
+          <details className="id-ocr-text">
+            <summary>Text read from the image</summary>
+            <pre>{ocrText}</pre>
+          </details>
+        )}
 
         <div className="divider">Look up patient</div>
         <form className="manual-form" onSubmit={handleManualSubmit}>
           <input
             value={manualValue}
             onChange={(event) => setManualValue(event.target.value)}
-            placeholder="Wristband or patient ID, for example WB-0025 or PT-000025"
+            placeholder="Wristband or patient ID, for example 41276 or PT-000001"
             aria-label="Wristband or patient ID"
             disabled={state.busy}
           />
