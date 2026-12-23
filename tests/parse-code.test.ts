@@ -66,4 +66,16 @@ describe('parseScannedCode', () => {
     expect(result.kind).toBe('patient')
     expect(patientId(result)).toBe('PT-000999')
   })
+
+  it('accepts the scan QR code query URL', () => {
+    const result = parseScannedCode(`${ORIGIN}/scan?code=PT-000005`, ORIGIN)
+    expect(result.kind).toBe('patient')
+    expect(patientId(result)).toBe('PT-000005')
+  })
+
+  it('rejects a scan code URL on a foreign origin', () => {
+    const result = parseScannedCode('https://evil.com/scan?code=PT-000005', ORIGIN)
+    expect(result.kind).toBe('invalid')
+    expect(invalidReason(result)).toBe('origin')
+  })
 })

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { Activity, Bell, ChevronDown, Command, LayoutDashboard, LogOut, Moon, Shield, Search, Sun, UsersRound, QrCode, Smartphone } from 'lucide-react'
+import { Activity, Bell, ChevronDown, Command, KeyRound, LayoutDashboard, LogOut, Moon, Shield, Search, Sun, UsersRound, QrCode, Smartphone } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { authClient, signOut } from '@/lib/auth-client'
 import { useOnlineStatus } from '@/lib/use-online-status'
@@ -14,6 +14,7 @@ const nav = [
   { href: '/patients', label: 'Patients', icon: UsersRound },
   { href: '/verify', label: 'Verify', icon: QrCode },
   { href: '/scan', label: 'Scan QR', icon: Smartphone },
+  { href: '/patients/passwords', label: 'Passwords', icon: KeyRound },
 ]
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()

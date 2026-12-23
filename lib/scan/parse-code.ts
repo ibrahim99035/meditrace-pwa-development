@@ -34,7 +34,7 @@ export function parseScannedCode(raw: string, appOrigin: string): ParsedCode {
     const patientMatch = url.pathname.match(/^\/patients\/([^/]+)\/?$/)
     const candidate = patientMatch?.[1]
       ? decodeURIComponent(patientMatch[1])
-      : url.searchParams.get('wb') ?? url.searchParams.get('wristband') ?? url.searchParams.get('id') ?? url.searchParams.get('patient')
+      : url.searchParams.get('wb') ?? url.searchParams.get('wristband') ?? url.searchParams.get('id') ?? url.searchParams.get('patient') ?? url.searchParams.get('code')
     return classify(candidate ?? '')
   }
 

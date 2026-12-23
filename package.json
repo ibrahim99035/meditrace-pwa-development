@@ -14,6 +14,7 @@
     "seed:users": "tsx scripts/seed-users.ts",
     "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",
     "revoke:demo-users": "tsx scripts/revoke-demo-users.ts",
+    "backfill:patients": "tsx scripts/backfill-patient-data.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",

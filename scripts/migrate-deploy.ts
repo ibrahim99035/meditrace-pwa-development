@@ -2,6 +2,7 @@ import { loadEnvConfig } from '@next/env'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
 import { Pool } from 'pg'
+import { backfillPatientPayloads } from '../lib/db/backfill-patients'
 
 async function main() {
   loadEnvConfig(process.cwd(), process.env.NODE_ENV !== 'production')
@@ -25,6 +26,12 @@ async function main() {
     const db = drizzle(pool)
     await migrate(db, { migrationsFolder: 'drizzle' })
     process.stdout.write('[migrate] database migrations applied.\n')
+    try {
+      const updated = await backfillPatientPayloads(pool)
+      process.stdout.write(`[migrate] backfilled ${updated} patient payload(s).\n`)
+    } catch (backfillError) {
+      process.stderr.write(`[migrate] patient backfill FAILED: ${backfillError instanceof Error ? backfillError.message : String(backfillError)}\n`)
+    }
   } catch (error) {
     // Do not fail the deployment: report loudly, but let the app boot with its
     // seeded fallback data so the site stays up while the database is fixed.

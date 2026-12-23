@@ -3,6 +3,7 @@
 import { Heart } from 'lucide-react'
 import type { Patient } from '@/lib/data/types'
 import { formatDate } from '@/lib/format'
+import { AllergyList } from '@/components/allergy-danger'
 
 type HealthOverviewProps = { patient: Patient }
 
@@ -32,17 +33,7 @@ export function HealthOverview({ patient }: HealthOverviewProps) {
       <div className="health-block">
         <h3>Allergies</h3>
         <div className="chip-list">
-          {patient.allergies.length ? (
-            patient.allergies.map((allergy) => (
-              <span className="allergy-chip" key={allergy.substance}>
-                {allergy.substance}{allergy.drugClass && <span> · {allergy.drugClass}</span>}
-              </span>
-            ))
-          ) : patient.allergiesDocumented === false ? (
-            <span className="muted-copy">Allergy status not documented</span>
-          ) : (
-            <span className="muted-copy">No known allergies</span>
-          )}
+          <AllergyList allergies={patient.allergies} documented={patient.allergiesDocumented} />
         </div>
       </div>
     </section>

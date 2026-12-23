@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { ArrowLeft, Search, ShieldCheck } from 'lucide-react'
 import { offlinePatients } from '@/lib/data/patients'
 import { formatDate } from '@/lib/format'
+import { AllergyList } from '@/components/allergy-danger'
 
 export default function OfflinePage() {
   const [query, setQuery] = useState('')
@@ -64,13 +65,9 @@ export default function OfflinePage() {
             <h3>Conditions</h3>
             <p>{selected.chronicConditions.join(', ') || 'No known chronic conditions'}</p>
             <h3>Allergies</h3>
-            <p>
-              {selected.allergies.length
-                ? selected.allergies.map((item) => `${item.substance}${item.drugClass ? ` (${item.drugClass})` : ''}`).join(', ')
-                : selected.allergiesDocumented === false
-                  ? 'Allergy status not documented'
-                  : 'No known allergies'}
-            </p>
+            <div className="chip-list">
+              <AllergyList allergies={selected.allergies} documented={selected.allergiesDocumented} />
+            </div>
           </article>
         )}
       </div>

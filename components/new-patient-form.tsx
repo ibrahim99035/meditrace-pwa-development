@@ -8,7 +8,7 @@ import { patientInputSchema, type PatientFormInput, type PatientInput } from '@/
 
 const defaults: PatientFormInput = {
   fullName: '', age: 18, dob: '', sex: 'Female', bloodType: 'O+', phone: '', email: '',
-  address: { street: '', city: '', country: 'EG' }, allergies: [], chronicConditions: [], medications: [], insurance: { provider: '', policyNumber: '', coverage: '', validUntil: '' }, emergencyContact: { name: '', relation: '', phone: '' }, wristbandId: '',
+  address: { street: '', city: '', country: 'EG' }, allergies: [], chronicConditions: [], diagnosis: '', chiefComplaint: '', presentHealthHistory: '', medicalHistory: '', surgicalHistory: '', familyHistory: '', medications: [], insurance: { provider: '', policyNumber: '', coverage: '', validUntil: '' }, emergencyContact: { name: '', relation: '', phone: '' }, wristbandId: '',
 }
 
 export function NewPatientForm() {
@@ -66,7 +66,7 @@ export function NewPatientForm() {
     <label>Date of birth<input type="date" max={new Date().toISOString().slice(0, 10)} {...dobField} onChange={updateAgeFromDob}/></label>
     <label>Sex<select {...form.register('sex')}><option>Female</option><option>Male</option><option>Non-binary</option></select></label>
     <label>Blood type<select {...form.register('bloodType')}><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
-    <label>Phone<input type="tel" autoComplete="tel" {...form.register('phone')}/></label>
+    <label>Phone<input type="tel" autoComplete="tel" placeholder="000-000-0001" {...form.register('phone')}/></label>
     <label>Email<input type="email" autoComplete="email" {...form.register('email')}/></label>
     <label>Street address<input {...form.register('address.street')}/></label>
     <label>City<input {...form.register('address.city')}/></label>
@@ -78,8 +78,14 @@ export function NewPatientForm() {
     <label>Coverage valid until<input type="date" {...form.register('insurance.validUntil')}/></label>
     <label>Emergency contact<input {...form.register('emergencyContact.name')}/></label>
     <label>Contact relation<input {...form.register('emergencyContact.relation')}/></label>
-    <label>Contact phone<input type="tel" {...form.register('emergencyContact.phone')}/></label>
+    <label>Contact phone<input type="tel" placeholder="000-000-5001" {...form.register('emergencyContact.phone')}/></label>
     <label className="form-wide">Chronic conditions (one per line)<textarea rows={3} onChange={(event) => form.setValue('chronicConditions', event.target.value.split('\n').map((item) => item.trim()).filter(Boolean), { shouldValidate: true })}/></label>
+    <label className="form-wide">Final diagnosis<input {...form.register('diagnosis')}/></label>
+    <label className="form-wide">Chief complaint<textarea rows={2} {...form.register('chiefComplaint')}/></label>
+    <label className="form-wide">Present health history<textarea rows={5} {...form.register('presentHealthHistory')}/></label>
+    <label className="form-wide">Past medical history<textarea rows={3} {...form.register('medicalHistory')}/></label>
+    <label className="form-wide">Surgical history<textarea rows={2} {...form.register('surgicalHistory')}/></label>
+    <label className="form-wide">Family history<textarea rows={2} {...form.register('familyHistory')}/></label>
     <fieldset className="form-wide"><legend>Allergies</legend><div className="form-list">{allergies.fields.map((field, index) => <div className="form-row" key={field.id}><label>Substance<input {...form.register(`allergies.${index}.substance`)}/></label><label>Drug class<input {...form.register(`allergies.${index}.drugClass`)}/></label><label>Reaction<input {...form.register(`allergies.${index}.reaction`)}/></label><label>Severity<select {...form.register(`allergies.${index}.severity`)}><option>mild</option><option>moderate</option><option>severe</option><option>unknown</option></select></label><button type="button" className="button button-quiet" onClick={() => allergies.remove(index)}>Remove</button></div>)}</div><button type="button" className="button button-quiet" onClick={() => allergies.append({ substance: '', drugClass: '', reaction: '', severity: 'unknown' })}>Add allergy</button></fieldset>
     <fieldset className="form-wide"><legend>Medication orders</legend><div className="form-list">{medications.fields.map((field, index) => <div className="form-row" key={field.id}><label>Medication<input {...form.register(`medications.${index}.name`)}/></label><label>Dose<input {...form.register(`medications.${index}.dose`)}/></label><label>Frequency<input {...form.register(`medications.${index}.frequency`)}/></label><button type="button" className="button button-quiet" onClick={() => medications.remove(index)}>Remove</button></div>)}</div><button type="button" className="button button-quiet" onClick={() => medications.append({ name: '', dose: '', frequency: '' })}>Add medication</button></fieldset>
     {message && <p className="auth-error form-wide" role="alert">{message}</p>}

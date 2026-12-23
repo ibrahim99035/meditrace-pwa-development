@@ -3,18 +3,14 @@
 import { Capacitor } from '@capacitor/core'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Camera, CameraOff, FileImage, QrCode, Search, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Camera, CameraOff, FileImage, LockKeyhole, QrCode, Search, ShieldCheck } from 'lucide-react'
+import { parseScannedCode } from '@/lib/scan/parse-code'
 import type { PatientSummary } from '@/lib/data/types'
 
 type CodeDetector = { detect: (source: HTMLVideoElement | HTMLImageElement) => Promise<Array<{ rawValue?: string }>> }
 type CodeDetectorConstructor = new (options: { formats: string[] }) => CodeDetector
 
 type CameraState = 'ready' | 'starting' | 'unsupported' | 'insecure' | 'permission' | 'missing' | 'busy' | 'error'
-
-function resolvePatientCode(value: string) {
-  const pathMatch = value.match(/\/patients\/([^/?#]+)/i)
-  return pathMatch?.[1] ?? value.trim()
-}
 
 function cameraMessage(state: CameraState) {
   if (state === 'insecure') return 'Camera access needs a secure HTTPS connection. Open this app from its HTTPS address.'
@@ -36,6 +32,11 @@ export function ScanInterface({ patients }: { patients: PatientSummary[] }) {
   const [query, setQuery] = useState('')
   const [manualError, setManualError] = useState('')
   const [photoError, setPhotoError] = useState('')
+  const [pendingPatient, setPendingPatient] = useState<PatientSummary | null>(null)
+  const [scanPassword, setScanPassword] = useState('')
+  const [passwordError, setPasswordError] = useState('')
+  const [unlocking, setUnlocking] = useState(false)
+  const passwordDialogRef = useRef<HTMLDialogElement>(null)
 
   const stopCamera = () => {
     live.current = false
@@ -48,12 +49,77 @@ export function ScanInterface({ patients }: { patients: PatientSummary[] }) {
     setActive(false)
   }
 
+  const resolvePatient = (value: string): PatientSummary | undefined => {
+    const parsed = parseScannedCode(value, window.location.origin)
+    if (parsed.kind === 'invalid') return undefined
+    if (parsed.kind === 'patient') return patients.find((patient) => patient.id.toLowerCase() === parsed.id.toLowerCase())
+    return patients.find((patient) => (patient.wristbandId ?? '').toLowerCase() === parsed.id.toLowerCase())
+  }
+
+  const promptForPassword = (patient: PatientSummary) => {
+    stopCamera()
+    setScanPassword('')
+    setPasswordError('')
+    setPendingPatient(patient)
+  }
+
   const openRecord = (value: string) => {
-    const id = resolvePatientCode(value)
-    if (!id) return false
-    window.location.assign(`/patients/${encodeURIComponent(id)}`)
+    const patient = resolvePatient(value)
+    if (!patient) return false
+    promptForPassword(patient)
     return true
   }
+
+  const closePasswordPrompt = () => {
+    setPendingPatient(null)
+    setScanPassword('')
+    setPasswordError('')
+    setUnlocking(false)
+  }
+
+  const unlockRecord = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!pendingPatient || unlocking) return
+    setUnlocking(true)
+    setPasswordError('')
+    try {
+      const response = await fetch('/api/patients/unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ code: pendingPatient.id, password: scanPassword }),
+      })
+      const body = await response.json()
+      if (!response.ok) throw new Error((body as { error?: string }).error || 'The scan password could not be checked.')
+      const patient = pendingPatient
+      closePasswordPrompt()
+      window.location.assign(`/patients/${encodeURIComponent(patient.id)}`)
+    } catch (error) {
+      setScanPassword('')
+      setPasswordError(error instanceof Error ? error.message : 'The scan password could not be checked.')
+      setUnlocking(false)
+    }
+  }
+
+  useEffect(() => {
+    const dialog = passwordDialogRef.current
+    if (!dialog) return
+    if (pendingPatient && !dialog.open) dialog.showModal()
+    if (!pendingPatient && dialog.open) dialog.close()
+  }, [pendingPatient])
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('code') ?? new URLSearchParams(window.location.search).get('patient')
+    if (!code) return
+    const parsed = parseScannedCode(code, window.location.origin)
+    if (parsed.kind === 'invalid') return
+    const patient = parsed.kind === 'patient'
+      ? patients.find((candidate) => candidate.id.toLowerCase() === parsed.id.toLowerCase())
+      : patients.find((candidate) => (candidate.wristbandId ?? '').toLowerCase() === parsed.id.toLowerCase())
+    if (patient) promptForPassword(patient)
+    // Run once on entry; QR links route here with ?code=PT-######.
+  }, [])
 
   const startWebCamera = async () => {
     if (!window.isSecureContext) { setCameraState('insecure'); return }
@@ -155,7 +221,7 @@ export function ScanInterface({ patients }: { patients: PatientSummary[] }) {
   const exactMatch = patients.find((patient) => patient.id.toLowerCase() === normalizedQuery || patient.wristbandId?.toLowerCase() === normalizedQuery)
 
   return <div className="scan-page">
-    <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/>QUICK ACCESS</div><h1>Scan a patient</h1><p>Scan a patient&apos;s MediTrace QR code to open their record.</p></div><Link className="button button-quiet" href="/scan/diagnostics">Camera diagnostics <ArrowRight size={14}/></Link></div>
+    <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/>QUICK ACCESS</div><h1>Scan a patient</h1><p>Scan a patient&apos;s MediTrace QR code, then enter their 6-digit scan password.</p></div><Link className="button button-quiet" href="/scan/diagnostics">Camera diagnostics <ArrowRight size={14}/></Link></div>
     <div className="scan-layout">
       <section className="panel scanner-panel">
         <div className="scanner-heading"><span className="section-icon"><QrCode size={18}/></span><div><h2>QR code scanner</h2><p>Use your device camera to scan a code</p></div></div>
@@ -172,9 +238,49 @@ export function ScanInterface({ patients }: { patients: PatientSummary[] }) {
         <div className="scanner-heading"><span className="section-icon teal"><Search size={17}/></span><div><h2>Find a patient manually</h2><p>Search by patient name, patient ID, or wristband ID</p></div></div>
         <form className="patient-search manual-search" onSubmit={(event) => { event.preventDefault(); setManualError(''); if (exactMatch) openRecord(exactMatch.id); else if (normalizedQuery) { setManualError('No patient matched that ID or wristband. Check it and try again.'); } }}><Search size={16}/><input value={query} onChange={(event) => { setQuery(event.target.value); setManualError('') }} placeholder="Try Amira, PT-000123, or wristband ID" aria-label="Search patient name, ID, or wristband ID"/><button className="sr-only" type="submit">Find patient</button></form>
         {manualError && <p className="scan-error" role="alert">{manualError}</p>}
-        <div className="manual-results">{matches.map((patient) => <Link href={`/patients/${patient.id}`} key={patient.id} className="manual-result"><span className="avatar">{patient.fullName.split(' ').map((name) => name[0]).slice(0, 2).join('')}</span><span><strong>{patient.fullName}{patient.isNew && <span className="new-record-badge">New</span>}</strong><small>{patient.id}{patient.wristbandId ? ` · ${patient.wristbandId}` : ''}</small></span><ArrowRight size={15}/></Link>)}{query && matches.length === 0 && !manualError && <p className="muted-copy">No matching names. Press Enter to look up this patient ID or wristband ID.</p>}</div>
-        <div className="scan-fallback-note">If the camera is unavailable, take a photo of the QR code or enter the patient ID or wristband ID above.</div>
+        <div className="manual-results">{matches.map((patient) => <button type="button" onClick={() => openRecord(patient.id)} key={patient.id} className="manual-result"><span className="avatar">{patient.fullName.split(' ').map((name) => name[0]).slice(0, 2).join('')}</span><span><strong>{patient.fullName}{patient.isNew && <span className="new-record-badge">New</span>}</strong><small>{patient.id}{patient.wristbandId ? ` · ${patient.wristbandId}` : ''}</small></span><ArrowRight size={15}/></button>)}{query && matches.length === 0 && !manualError && <p className="muted-copy">No matching names. Press Enter to look up this patient ID or wristband ID.</p>}</div>
+        <div className="scan-fallback-note">If the camera is unavailable, take a photo of the QR code or enter the patient ID or wristband ID above. A 6-digit scan password is required before the record opens.</div>
       </section>
     </div>
+    <dialog
+      ref={passwordDialogRef}
+      className="password-dialog"
+      aria-labelledby="scan-password-title"
+      onCancel={(event) => { event.preventDefault(); closePasswordPrompt() }}
+      onClick={(event) => { if (event.target === passwordDialogRef.current) closePasswordPrompt() }}
+    >
+      {pendingPatient && (
+        <form className="password-card" onSubmit={unlockRecord}>
+          <div className="password-card-icon"><LockKeyhole size={22}/></div>
+          <h2 id="scan-password-title">Enter scan password</h2>
+          <p>This patient record is protected by a 6-digit scan password.</p>
+          <div className="password-patient">
+            <strong>{pendingPatient.fullName}</strong>
+            <span>{pendingPatient.id}{pendingPatient.wristbandId ? ` · Wristband ${pendingPatient.wristbandId}` : ''}</span>
+          </div>
+          <label htmlFor="scan-password-input">6-digit scan password</label>
+          <input
+            id="scan-password-input"
+            type="password"
+            inputMode="numeric"
+            pattern="\d{6}"
+            maxLength={6}
+            autoComplete="one-time-code"
+            autoFocus
+            value={scanPassword}
+            onChange={(event) => { setScanPassword(event.target.value.replace(/\D/g, '').slice(0, 6)); setPasswordError('') }}
+            placeholder="••••••"
+          />
+          {passwordError && <p className="scan-error" role="alert">{passwordError}</p>}
+          <div className="password-actions">
+            <button type="button" className="button button-quiet" onClick={closePasswordPrompt}>Cancel</button>
+            <button type="submit" className="button button-primary" disabled={unlocking || scanPassword.length !== 6}>
+              {unlocking ? 'Checking…' : 'Unlock record'}
+            </button>
+          </div>
+          <p className="password-hint">Find the PIN on the patient record or the staff Scan passwords page.</p>
+        </form>
+      )}
+    </dialog>
   </div>
 }

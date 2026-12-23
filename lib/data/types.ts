@@ -1,3 +1,5 @@
+import { scanPasswordFromPatientId } from '../scan-password'
+
 export type PatientStatus = 'Active' | 'Follow-up' | 'Critical' | 'Discharged'
 export type PatientSex = 'Female' | 'Male' | 'Non-binary'
 export type AllergySeverity = 'mild' | 'moderate' | 'severe' | 'unknown'
@@ -80,6 +82,14 @@ export type Patient = {
   /** False when the source case did not document allergy status (distinct from an empty list). */
   allergiesDocumented?: boolean
   chronicConditions: string[]
+  diagnosis?: string
+  chiefComplaint?: string
+  presentHealthHistory?: string
+  medicalHistory?: string
+  surgicalHistory?: string
+  familyHistory?: string
+  /** 6-digit password required after a wristband lookup in Scan and Verify. */
+  scanPassword?: string
   isNew?: boolean
   wristbandId?: string
   medications: Medication[]
@@ -103,6 +113,8 @@ export type PatientSummary = {
   wristbandId?: string
   isNew?: boolean
   chronicConditions: string[]
+  allergies?: Allergy[]
+  allergiesDocumented?: boolean
   department?: string
   lastVisit?: string
   registeredOn: string
@@ -133,6 +145,8 @@ export type DemoScenario = {
   wristbandId: string
   orderId: string
   expected: string
+  /** Fixed demo PIN for the scenario's seed patient so quick demos stay one-click. */
+  scanPassword?: string
 }
 
 const SEVERITIES: AllergySeverity[] = ['mild', 'moderate', 'severe', 'unknown']
@@ -176,6 +190,8 @@ export function toPatientSummary(patient: Patient): PatientSummary {
     wristbandId: patient.wristbandId,
     isNew: patient.isNew,
     chronicConditions: patient.chronicConditions,
+    allergies: patient.allergies,
+    allergiesDocumented: patient.allergiesDocumented,
     department: patient.recentVisits[0]?.department,
     lastVisit: patient.recentVisits[0]?.date,
     registeredOn: patient.registeredOn,
@@ -186,7 +202,8 @@ export function toPatientSummary(patient: Patient): PatientSummary {
 
 /**
  * Normalizes a stored patient payload, including rows written before
- * registeredOn/updatedAt and structured allergies existed.
+ * registeredOn/updatedAt, clinical history, scan passwords, and structured
+ * allergies existed.
  */
 export function normalizePatient(
   raw: Omit<Patient, 'allergies' | 'registeredOn' | 'updatedAt'> & {
@@ -199,6 +216,13 @@ export function normalizePatient(
   return {
     ...raw,
     allergies: normalizeAllergies(raw.allergies),
+    diagnosis: raw.diagnosis ?? '',
+    chiefComplaint: raw.chiefComplaint ?? '',
+    presentHealthHistory: raw.presentHealthHistory ?? '',
+    medicalHistory: raw.medicalHistory ?? '',
+    surgicalHistory: raw.surgicalHistory ?? '',
+    familyHistory: raw.familyHistory ?? '',
+    scanPassword: raw.scanPassword ?? scanPasswordFromPatientId(raw.id),
     registeredOn: raw.registeredOn ?? raw.dob ?? now,
     updatedAt: raw.updatedAt ?? raw.registeredOn ?? now,
   }

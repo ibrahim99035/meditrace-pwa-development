@@ -1,5 +1,6 @@
 import rawCases from './cases.json'
 import { normalizeDrugName, resolveDrug } from '../drug-classes'
+import { invalidDemoPhone, scanPasswordForNumber } from '../scan-password'
 import {
   normalizeSeverity,
   toPatientSummary,
@@ -54,6 +55,9 @@ type RawCase = {
   chiefComplaint: string
   finalDiagnosis: string
   medicalHistory: string
+  surgicalHistory: string
+  familyHistory: string
+  presentHealthHistory: string
   drugAllergies: RawAllergy[] | null
   vitalSigns: RawVitals
   labInvestigations: RawLab[]
@@ -179,8 +183,18 @@ function labFlag(name: string, value: number, range: string | undefined): LabRes
   return 'normal'
 }
 
+const PENICILLIN_ALLERGY: Allergy = {
+  substance: 'Penicillin',
+  drugClass: 'Penicillins',
+  reaction: 'Anaphylaxis',
+  severity: 'severe',
+}
+
+/** Gaps of 1, 2, and 3 hours from the admission reading. */
+const VITAL_OFFSETS_HOURS = [0, 1, 3, 6]
+
 function allergiesFor(raw: RawCase): Allergy[] {
-  return (raw.drugAllergies ?? []).map((allergy) => {
+  const existing = (raw.drugAllergies ?? []).map((allergy) => {
     const resolved = resolveDrug(allergy.substance)
     return {
       substance: allergy.substance,
@@ -189,19 +203,42 @@ function allergiesFor(raw: RawCase): Allergy[] {
       severity: normalizeSeverity(allergy.severity ?? undefined),
     }
   })
+  const others = existing.filter(
+    (allergy) => !/penicillin/i.test(allergy.substance) && !/penicillin/i.test(allergy.drugClass),
+  )
+  return [PENICILLIN_ALLERGY, ...others]
 }
 
-function vitalsFor(raw: RawCase): VitalsReading[] {
-  return [
-    {
-      date: `${raw.dateOfAdmissionIso}T08:00:00.000Z`,
-      bloodPressure: raw.vitalSigns.bloodPressure?.trim() || 'Not recorded',
-      heartRate: raw.vitalSigns.pulseBpm,
-      temperatureC: raw.vitalSigns.temperatureC,
-      spo2: parseSpo2(raw.vitalSigns.spo2),
-      weightKg: null,
-    },
+function adjustedBloodPressure(base: string | null | undefined, index: number, step: number): string {
+  const parts = base?.trim().match(/^(\d{2,3})\s*\/\s*(\d{2,3})$/)
+  if (!parts) return base?.trim() || 'Not recorded'
+  const shifts = [
+    [0, 0],
+    [-3, -2],
+    [2, 1],
+    [-2, -1],
   ]
+  const [systolicShift, diastolicShift] = shifts[(index + step) % shifts.length]
+  const systolic = Math.min(190, Math.max(80, Number(parts[1]) + systolicShift))
+  const diastolic = Math.min(120, Math.max(50, Number(parts[2]) + diastolicShift))
+  return `${systolic}/${diastolic}`
+}
+
+function vitalsFor(raw: RawCase, index: number): VitalsReading[] {
+  const admissionTime = new Date(`${raw.dateOfAdmissionIso}T08:00:00.000Z`).getTime()
+  const baseSpo2 = parseSpo2(raw.vitalSigns.spo2)
+  return VITAL_OFFSETS_HOURS.map((offsetHours, step) => {
+    const heartRateShift = [0, -2, 4, 1][(index + step) % 4]
+    const temperatureShift = [0, 0.1, 0.2, 0.1][(index + step) % 4]
+    return {
+      date: new Date(admissionTime + offsetHours * 60 * 60 * 1000).toISOString(),
+      bloodPressure: adjustedBloodPressure(raw.vitalSigns.bloodPressure, index, step),
+      heartRate: Math.max(40, raw.vitalSigns.pulseBpm + heartRateShift),
+      temperatureC: Number((raw.vitalSigns.temperatureC + temperatureShift).toFixed(1)),
+      spo2: baseSpo2 === null ? null : Math.min(100, Math.max(80, baseSpo2 + [0, -1, 0, -1][(index + step) % 4])),
+      weightKg: null,
+    }
+  })
 }
 
 function labsFor(raw: RawCase): LabResult[] {
@@ -242,15 +279,22 @@ export function buildCasePatients(): Patient[] {
       dob: `${Number(raw.dateOfAdmissionIso.slice(0, 4)) - raw.age}-01-01`,
       sex,
       bloodType: BLOOD_TYPES[index % BLOOD_TYPES.length],
-      phone: `+2010${String(10000000 + index).slice(-8)}`,
+      phone: invalidDemoPhone(index + 1),
       email: `${slug(raw.name)}@example.test`,
       address: { street: 'Not recorded', city: 'Cairo', country: 'EG' },
       allergies: allergiesFor(raw),
-      allergiesDocumented: raw.drugAllergies !== null,
+      allergiesDocumented: true,
       chronicConditions: CONDITIONS[raw.id] ?? [],
+      diagnosis: raw.finalDiagnosis,
+      chiefComplaint: raw.chiefComplaint,
+      presentHealthHistory: raw.presentHealthHistory,
+      medicalHistory: raw.medicalHistory,
+      surgicalHistory: raw.surgicalHistory,
+      familyHistory: raw.familyHistory,
+      scanPassword: scanPasswordForNumber(index + 1),
       wristbandId: raw.medicalNumber,
       medications: medicationsFor(raw),
-      vitalsHistory: vitalsFor(raw),
+      vitalsHistory: vitalsFor(raw, index),
       recentVisits: [
         {
           date: raw.dateOfAdmissionIso,
@@ -269,7 +313,7 @@ export function buildCasePatients(): Patient[] {
       emergencyContact: {
         name: 'Family contact',
         relation: 'Relative',
-        phone: `+2010${String(20000000 + index).slice(-8)}`,
+        phone: invalidDemoPhone(index + 1, true),
       },
       status,
       registeredOn: raw.dateOfAdmissionIso,

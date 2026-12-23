@@ -3,6 +3,7 @@
 import { useRef } from 'react'
 import { AlertTriangle, ClipboardCheck, X } from 'lucide-react'
 import type { Allergy } from '@/lib/data/types'
+import { AllergyBadge, hasPenicillinAllergy, PenicillinDangerCallout } from '@/components/allergy-danger'
 
 type MedicationReviewProps = {
   medications: { name: string; dose: string; frequency: string }[]
@@ -10,13 +11,9 @@ type MedicationReviewProps = {
   patientId: string
 }
 
-function allergyLabel(allergy: Allergy) {
-  return { name: allergy.substance, drugClass: allergy.drugClass }
-}
-
 export function MedicationReview({ medications, allergies, patientId }: MedicationReviewProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const documentedAllergies = allergies.map(allergyLabel)
+  const penicillin = hasPenicillinAllergy(allergies)
 
   return <>
     <button className="button button-quiet med-review-trigger" type="button" onClick={() => dialogRef.current?.showModal()}>
@@ -37,6 +34,8 @@ export function MedicationReview({ medications, allergies, patientId }: Medicati
           <button className="med-review-close" type="button" aria-label="Close medication review" onClick={() => dialogRef.current?.close()}><X size={18}/></button>
         </header>
 
+        {penicillin && <PenicillinDangerCallout />}
+
         <section className="med-review-section" aria-labelledby="med-review-orders">
           <div className="med-review-section-heading"><h3 id="med-review-orders">Current prescriptions</h3><span>{medications.length} active</span></div>
           {medications.length ? <ul className="med-review-list">{medications.map((medication, index) => <li key={`${medication.name}-${index}`}>
@@ -45,10 +44,10 @@ export function MedicationReview({ medications, allergies, patientId }: Medicati
           </li>)}</ul> : <p className="med-review-empty">No active medication orders are listed in this record.</p>}
         </section>
 
-        <section className="med-review-allergies" aria-labelledby="med-review-allergy-title">
+        <section className={`med-review-allergies ${penicillin ? 'penicillin-alert' : ''}`} aria-labelledby="med-review-allergy-title">
           <div className="med-review-warning-icon"><AlertTriangle size={16}/></div>
           <div><h3 id="med-review-allergy-title">Documented allergies</h3>
-            {documentedAllergies.length ? <ul>{documentedAllergies.map((allergy, index) => <li key={`${allergy.name}-${index}`}>{allergy.name}{allergy.drugClass && <span> · {allergy.drugClass}</span>}</li>)}</ul> : <p>No allergy information is documented in this record. Verify it in the chart and with the patient.</p>}
+            {allergies.length ? <ul>{allergies.map((allergy, index) => <li key={`${allergy.substance}-${index}`}><AllergyBadge allergy={allergy}/></li>)}</ul> : <p>No allergy information is documented in this record. Verify it in the chart and with the patient.</p>}
           </div>
         </section>
 

@@ -5,6 +5,7 @@ import { seedPatients } from '@/lib/data/patients'
 import { normalizeAllergies, normalizePatient, toPatientSummary, type Patient, type PatientSummary } from '@/lib/data/types'
 import { getOrdersForPatient, insertPatientOrders } from '@/lib/orders'
 import { patientInputSchema, type PatientInput } from '@/lib/patient-schema'
+import { scanPasswordForNumber } from '@/lib/scan-password'
 import { normalizeWristband } from '@/lib/wristband'
 
 type PatientRow = typeof meditracePatients.$inferSelect
@@ -143,6 +144,13 @@ export async function createPatient(input: PatientInput, userId: string): Promis
         address: valid.address,
         allergies: normalizeAllergies(valid.allergies),
         chronicConditions: valid.chronicConditions,
+        diagnosis: valid.diagnosis,
+        chiefComplaint: valid.chiefComplaint,
+        presentHealthHistory: valid.presentHealthHistory,
+        medicalHistory: valid.medicalHistory,
+        surgicalHistory: valid.surgicalHistory,
+        familyHistory: valid.familyHistory,
+        scanPassword: scanPasswordForNumber(patientNumber),
         medications: valid.medications,
         vitalsHistory: [],
         recentVisits: [],

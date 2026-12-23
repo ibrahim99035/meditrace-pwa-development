@@ -1,6 +1,7 @@
 'use client'
 
 import { useLocale } from '@/components/locale-provider'
+import { DangerousText } from '@/components/allergy-danger'
 import type { DemoScenario } from '@/lib/data/types'
 
 type DemoScenariosProps = {
@@ -20,8 +21,8 @@ export function DemoScenarios({ scenarios, onRun }: DemoScenariosProps) {
         {scenarios.map((scenario) => (
           <article key={scenario.id} className="scenario-card">
             <div className="scenario-info">
-              <h3>{scenario.label}</h3>
-              <p>{scenario.description}</p>
+              <h3><DangerousText text={scenario.label} /></h3>
+              <p><DangerousText text={scenario.description} /></p>
               <div className="scenario-meta">
                 <span>Wristband: {scenario.wristbandId}</span>
                 <span>Order: {scenario.orderId}</span>

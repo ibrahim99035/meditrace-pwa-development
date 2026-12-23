@@ -37,6 +37,12 @@ export const patientInputSchema = z
     address: z.object({ street: z.string().trim().max(160).default(''), city: z.string().trim().min(1).max(100), country: z.string().trim().min(2).max(80) }),
     allergies: z.array(allergySchema).max(20).default([]),
     chronicConditions: z.array(z.string().trim().min(1).max(100)).max(30).default([]),
+    diagnosis: z.string().trim().max(300).default(''),
+    chiefComplaint: z.string().trim().max(2000).default(''),
+    presentHealthHistory: z.string().trim().max(8000).default(''),
+    medicalHistory: z.string().trim().max(4000).default(''),
+    surgicalHistory: z.string().trim().max(4000).default(''),
+    familyHistory: z.string().trim().max(4000).default(''),
     medications: z.array(medicationSchema).max(30).default([]),
     insurance: z
       .object({ provider: z.string().trim().max(120).default(''), policyNumber: z.string().trim().max(120).default(''), coverage: z.string().trim().max(120).default(''), validUntil: z.string().trim().max(40).default('') })

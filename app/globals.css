@@ -177,3 +177,100 @@
 .delete-button{color:#b35d57;border-color:#f0d9d7;background:#fff8f7}
 .delete-button:hover{background:#fff0ef}
 @media(max-width:550px){.record-admin-bar{flex-wrap:wrap;justify-content:flex-start}.record-admin-bar>span{flex-basis:100%}}
+
+/* Penicillin danger treatment — red glow everywhere allergy is shown */
+.penicillin-danger-word{color:#d40000;font-weight:900;letter-spacing:.2px;text-shadow:0 0 5px #ff1a1acc,0 0 12px #ff000088}
+.allergy-chip.penicillin-danger{display:inline-flex;align-items:center;gap:5px;background:#fff0f0;border-color:#ff2f2f;color:#b00000;box-shadow:0 0 0 1px #ff2f2f55,0 0 14px #ff1a1a66;animation:penicillin-glow 1.35s ease-in-out infinite}
+.allergy-chip.penicillin-danger svg{color:#d40000;flex:0 0 auto}
+.allergy-chip.penicillin-danger .penicillin-class{color:#a33a3a;font-weight:600}
+.penicillin-danger .danger-flag,.penicillin-callout .danger-flag{display:inline-flex;align-items:center;background:#d40000;color:#fff;font-size:8px;font-weight:900;line-height:1;letter-spacing:.7px;padding:4px 6px;border-radius:5px;box-shadow:0 0 10px #ff0000aa;animation:penicillin-flag 1.35s ease-in-out infinite}
+.penicillin-callout{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:12px 14px;border:2px solid #ff2b2b;border-radius:12px;background:#fff1f1;color:#a80000;font-size:11px;box-shadow:0 0 0 1px #ff2b2b44,0 0 22px #ff1a1a55;animation:penicillin-glow 1.35s ease-in-out infinite}
+.penicillin-callout svg{color:#d40000;flex:0 0 auto}
+.penicillin-callout .penicillin-danger-word{font-size:12px}
+@keyframes penicillin-glow{0%,100%{box-shadow:0 0 0 1px #ff2b2b55,0 0 10px #ff1a1a55}50%{box-shadow:0 0 0 2px #ff2b2baa,0 0 24px #ff0000cc}}
+@keyframes penicillin-flag{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25) drop-shadow(0 0 6px #ff0000cc)}}
+.med-review-allergies.penicillin-alert{border-color:#ff3b3b;background:#fff1f1;color:#8f1010;box-shadow:0 0 18px #ff1a1a44}
+.med-review-allergies.penicillin-alert h3{color:#a80000}
+.dark .penicillin-danger-word{color:#ff6b6b;text-shadow:0 0 6px #ff2b2bcc,0 0 16px #ff000099}
+.dark .allergy-chip.penicillin-danger,.dark .penicillin-callout{background:#3a1717;border-color:#ff5c5c;color:#ffb3b3}
+.dark .med-review-allergies.penicillin-alert{border-color:#ff5c5c;background:#341717;color:#ffd0d0}
+
+/* Diagnosis & clinical history */
+.clinical-summary{display:flex;flex-direction:column;gap:13px;margin-top:15px}
+.clinical-diagnosis{padding:12px 13px;border:1px solid #d9e9f6;border-radius:11px;background:#f4f9fe}
+.clinical-diagnosis span{display:block;font-size:8px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#6f8ba6;margin-bottom:5px}
+.clinical-diagnosis strong{font-size:12px;line-height:1.45;color:#25465e}
+.clinical-history-block h3{margin:0 0 5px;font-size:9px;font-weight:650;color:#7a888b}
+.clinical-history-block p{margin:0;font-size:10px;line-height:1.6;color:#4f6166;white-space:pre-wrap}
+.clinical-history-preview{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.dark .clinical-diagnosis{background:#1b2d3b;border-color:#2a455a}
+.dark .clinical-diagnosis strong{color:#c9e2f5}
+.dark .clinical-history-block p{color:#b9c9cc}
+.detail-dialog{position:fixed;inset:0;margin:auto;width:min(640px,calc(100vw - 32px));max-width:none;max-height:min(88dvh,820px);overflow:hidden;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 24px 80px #07131566}
+.detail-dialog::backdrop{background:#071315a8;backdrop-filter:blur(3px)}
+.detail-dialog-content{max-height:min(88dvh,820px);padding:22px;overflow-y:auto}
+.detail-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+.detail-dialog-header h2{margin:5px 0 0;font-size:18px;letter-spacing:-.3px}
+.clinical-history-section{padding:12px 0;border-top:1px solid var(--line)}
+.clinical-history-section h3{margin:0 0 6px;font-size:10px;color:#6f8185}
+.clinical-history-section p{margin:0;font-size:11px;line-height:1.65;color:var(--ink);white-space:pre-wrap}
+.detail-timeline{margin-top:4px}
+.chevron-up{transform:rotate(180deg)}
+.text-link .chevron-up,.text-link svg{transition:transform .18s}
+
+/* Scan password — patient card, staff directory, dialogs */
+.password-dialog{border:1px solid var(--line);border-radius:18px;padding:0;width:min(430px,calc(100vw - 32px));max-width:none;background:var(--surface);color:var(--ink);box-shadow:0 24px 80px #07131566}
+.password-dialog::backdrop{background:#071315a8;backdrop-filter:blur(3px)}
+.password-card{display:flex;flex-direction:column;gap:10px;padding:24px}
+.password-card h2{margin:0;font-size:19px;letter-spacing:-.35px}
+.password-card>p{margin:0;color:var(--muted);font-size:11px;line-height:1.55}
+.password-card-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#efe8fb;color:#7f5ab0}
+.password-card label,.password-form label{font-size:10px;font-weight:650}
+.password-card input,.password-form input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);color:var(--ink);padding:10px 12px;font-size:18px;letter-spacing:8px;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.password-card input:focus,.password-form input:focus{outline:2px solid #21a99455;border-color:var(--teal)}
+.password-patient{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft)}
+.password-patient strong{font-size:11px}
+.password-patient span{font-size:9px;color:var(--muted);font-family:monospace}
+.password-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.password-hint{margin:2px 0 0;font-size:9px;color:var(--muted);line-height:1.5}
+.password-step{max-width:520px;margin:0 auto}
+.password-step h2{margin:10px 0 5px;font-size:20px;letter-spacing:-.35px}
+.password-step>p{margin:0 0 14px;color:var(--muted);font-size:11px;line-height:1.6}
+.password-form{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.scan-password-value{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border:1px solid #ddd0f2;border-radius:11px;background:#f8f4fd}
+.scan-pin{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;font-weight:800;letter-spacing:5px;color:#5c3d8c}
+.password-details{margin:13px 0 0;display:flex;flex-direction:column;gap:7px}
+.password-details>div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.password-details>div:last-child{border:0;padding-bottom:0}
+.password-details dt{font-size:8px;color:#98a4a6}
+.password-details dd{margin:0;font-size:9px;font-weight:600;text-align:right}
+.password-card-note{display:flex;gap:6px;align-items:flex-start;margin:12px 0 0;color:var(--muted);font-size:9px;line-height:1.5}
+.password-card-note svg{flex:0 0 auto;margin-top:1px}
+.dark .scan-password-value{background:#2a2138;border-color:#49386a}
+.dark .scan-pin{color:#d2b8f5}
+.dark .password-card-icon{background:#35284a;color:#c9a7f2}
+.password-directory{display:flex;flex-direction:column;gap:14px}
+.password-directory-info{display:flex;align-items:flex-start;gap:11px;padding:14px 15px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:#5e7075;font-size:11px;line-height:1.6}
+.password-directory-info a{color:#1f9583;font-weight:700}
+.password-directory-info p{margin:0}
+.password-search{max-width:420px;flex:none}
+.password-table{min-width:880px}
+.password-table td{height:52px}
+.password-table-pin{display:inline-flex;align-items:center;gap:5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:800;letter-spacing:2px;color:#5c3d8c}
+.dark .password-table-pin{color:#d2b8f5}
+.password-empty{padding:18px 16px;margin:0}
+
+/* Verify allergy context */
+.order-allergies{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+.order-allergies>span,.result-allergies>span{font-size:8px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#8b989b}
+.result-allergies{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 13px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+
+/* Blood type on printable QR labels */
+.qr-patient-meta{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.qr-blood-type{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid #f0c9c9;border-radius:6px;background:#fff5f5;color:#9b2c2c;font-size:8px;font-weight:600}
+.qr-blood-type strong{font-size:10px;font-weight:800;color:#b91c1c}
+.batch-patient .batch-blood-type{font-family:inherit;font-size:8px;font-weight:800;color:#9b2c2c;letter-spacing:.2px}
+.large-cards .batch-patient .batch-blood-type{font-size:11px}
+.manual-result{width:100%;border-left:0;border-right:0;border-bottom:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.manual-result:hover{background:var(--surface-soft)}
+@media print{.qr-blood-type,.batch-blood-type{display:inline-flex!important;visibility:visible!important}}

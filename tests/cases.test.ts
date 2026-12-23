@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildCaseOrders, buildCasePatients } from '../lib/data/cases'
 import { verifyAdministration } from '../lib/verification'
+import { INVALID_DEMO_PHONE_PATTERN, isValidScanPassword } from '../lib/scan-password'
 
 const patients = buildCasePatients()
 const orders = buildCaseOrders(patients)
@@ -29,9 +30,18 @@ describe('graduation case data', () => {
     expect(byWristband('61047').fullName).toBe('Karim Adel Fahmy')
   })
 
-  it('keeps Omar as the documented Penicillin allergy case', () => {
-    const omar = byWristband('62591')
-    expect(omar.allergies).toEqual([expect.objectContaining({ substance: 'Penicillin', drugClass: 'Penicillins' })])
+  it('documents a severe Penicillin allergy on all 14 patients', () => {
+    for (const patient of patients) {
+      expect(patient.allergiesDocumented).toBe(true)
+      expect(patient.allergies).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ substance: 'Penicillin', drugClass: 'Penicillins', severity: 'severe' }),
+        ]),
+      )
+    }
+    expect(byWristband('62591').allergies[0]).toEqual(
+      expect.objectContaining({ substance: 'Penicillin', drugClass: 'Penicillins', reaction: 'Anaphylaxis' }),
+    )
     expect(orderFor('62591', 'Cefazolin').drugClass).toBe('Cephalosporins')
   })
 
@@ -51,7 +61,44 @@ describe('graduation case data', () => {
 
   it('marks undocumented allergy status separately from a documented empty list', () => {
     expect(byWristband('62591').allergiesDocumented).toBe(true)
-    expect(patients.filter((patient) => patient.allergiesDocumented === false)).toHaveLength(11)
+    expect(patients.filter((patient) => patient.allergiesDocumented === false)).toHaveLength(0)
+  })
+
+  it('gives every patient a unique 6-digit scan password', () => {
+    const passwords = patients.map((patient) => patient.scanPassword)
+    expect(passwords.every((password) => isValidScanPassword(password))).toBe(true)
+    expect(new Set(passwords).size).toBe(patients.length)
+  })
+
+  it('uses invalid-looking numeric phone numbers for every seed record', () => {
+    for (const patient of patients) {
+      expect(patient.phone).toMatch(INVALID_DEMO_PHONE_PATTERN)
+      expect(patient.emergencyContact.phone).toMatch(INVALID_DEMO_PHONE_PATTERN)
+    }
+  })
+
+  it('stores diagnosis and health history for every seed patient', () => {
+    for (const patient of patients) {
+      expect(patient.diagnosis?.trim().length).toBeGreaterThan(0)
+      expect(patient.chiefComplaint?.trim().length).toBeGreaterThan(0)
+      expect(patient.presentHealthHistory?.trim().length).toBeGreaterThan(0)
+      expect(patient.medicalHistory?.trim().length).toBeGreaterThan(0)
+      expect(patient.surgicalHistory?.trim().length).toBeGreaterThan(0)
+      expect(patient.familyHistory?.trim().length).toBeGreaterThan(0)
+    }
+  })
+
+  it('records vitals readings 1 to 3 hours apart', () => {
+    for (const patient of patients) {
+      expect(patient.vitalsHistory.length).toBeGreaterThanOrEqual(3)
+      for (let index = 1; index < patient.vitalsHistory.length; index += 1) {
+        const previous = new Date(patient.vitalsHistory[index - 1].date).getTime()
+        const current = new Date(patient.vitalsHistory[index].date).getTime()
+        const gapHours = (current - previous) / (60 * 60 * 1000)
+        expect(gapHours).toBeGreaterThanOrEqual(1)
+        expect(gapHours).toBeLessThanOrEqual(3)
+      }
+    }
   })
 
   it('warns when allergy status is not documented', () => {

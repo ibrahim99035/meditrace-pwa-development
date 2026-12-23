@@ -1,3 +1,4 @@
+import { scanPasswordForNumber } from '../scan-password'
 import type { DemoScenario } from './types'
 
 /**
@@ -12,6 +13,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     wristbandId: '62591',
     orderId: 'ORD-05-01',
     expected: 'ok',
+    scanPassword: scanPasswordForNumber(5),
   },
   {
     id: 'wrong-patient',
@@ -20,6 +22,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     wristbandId: '41276',
     orderId: 'ORD-05-02',
     expected: 'WRONG_PATIENT',
+    scanPassword: scanPasswordForNumber(1),
   },
   {
     id: 'penicillin-cefazolin',
@@ -28,6 +31,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     wristbandId: '62591',
     orderId: 'ORD-05-02',
     expected: 'ALLERGY_CROSS',
+    scanPassword: scanPasswordForNumber(5),
   },
   {
     id: 'unknown-drug',
@@ -36,6 +40,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     wristbandId: '3725',
     orderId: 'ORD-08-05',
     expected: 'UNKNOWN_DRUG',
+    scanPassword: scanPasswordForNumber(8),
   },
 ]
 

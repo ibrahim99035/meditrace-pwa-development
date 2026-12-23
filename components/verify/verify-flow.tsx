@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { ArrowRight as ArrowRightIcon, Check } from 'lucide-react'
+import { ArrowRight as ArrowRightIcon, Check, LockKeyhole } from 'lucide-react'
 import { useLocale } from '@/components/locale-provider'
 import { parseScannedCode } from '@/lib/scan/parse-code'
 import { useScanner } from '@/components/scan/use-scanner'
@@ -11,18 +11,20 @@ import { DemoScenarios } from '@/components/verify/demo-scenarios'
 import { RightsChecklist } from '@/components/verify/rights-checklist'
 import { VerificationHistory } from '@/components/verify/verification-history'
 import { DrugLabelCheck } from '@/components/verify/drug-label-check'
+import { AllergyList, hasPenicillinAllergy, PenicillinDangerCallout } from '@/components/allergy-danger'
 import { DEMO_SCENARIOS } from '@/lib/data/demo-scenarios'
 import { extractPatientIdCandidates, type PatientIdCandidate } from '@/lib/ocr/patient-id'
 import { recognizePatientId, type OcrProgress } from '@/lib/ocr/tesseract'
 import type { DemoScenario, PatientSummary } from '@/lib/data/types'
 import type { MedicationOrder } from '@/lib/data/types'
 
-type VerifyStep = 'wristband' | 'order' | 'result' | 'rights' | 'done'
+type VerifyStep = 'wristband' | 'password' | 'order' | 'result' | 'rights' | 'done'
 
 type VerifyState = {
   step: VerifyStep
   scannedCode: string | null
   patient: PatientSummary | null
+  pendingPatient: PatientSummary | null
   orders: MedicationOrder[]
   selectedOrder: MedicationOrder | null
   result: {
@@ -46,6 +48,7 @@ type VerifyAction =
   | { type: 'MANUAL_ENTER'; value: string }
   | { type: 'LOOKUP_REQUEST' }
   | { type: 'LOOKUP_SUCCESS'; patient: PatientSummary }
+  | { type: 'PASSWORD_SUCCESS'; patient: PatientSummary }
   | { type: 'LOOKUP_FAILURE'; message: string }
   | { type: 'ORDERS_LOAD'; orders: MedicationOrder[] }
   | { type: 'SELECT_ORDER'; order: MedicationOrder }
@@ -64,6 +67,7 @@ const INITIAL_STATE: VerifyState = {
   step: 'wristband',
   scannedCode: null,
   patient: null,
+  pendingPatient: null,
   orders: [],
   selectedOrder: null,
   result: null,
@@ -85,7 +89,9 @@ function reducer(state: VerifyState, action: VerifyAction): VerifyState {
     case 'LOOKUP_REQUEST':
       return { ...state, busy: true, error: null }
     case 'LOOKUP_SUCCESS':
-      return { ...state, busy: false, patient: action.patient, step: 'order', error: null }
+      return { ...state, busy: false, pendingPatient: action.patient, patient: null, orders: [], selectedOrder: null, result: null, step: 'password', error: null }
+    case 'PASSWORD_SUCCESS':
+      return { ...state, busy: false, pendingPatient: null, patient: action.patient, step: 'order', error: null }
     case 'LOOKUP_FAILURE':
       return { ...state, busy: false, error: action.message }
     case 'ORDERS_LOAD':
@@ -178,6 +184,9 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
   const [ocrError, setOcrError] = useState<string | null>(null)
   const [ocrText, setOcrText] = useState('')
   const [ocrMatches, setOcrMatches] = useState<PatientSummary[]>([])
+  const [scanPassword, setScanPassword] = useState('')
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const [unlocking, setUnlocking] = useState(false)
   const ocrRunRef = useRef(0)
 
   const resetOcr = useCallback(() => {
@@ -191,6 +200,8 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
 
   const lookUp = useCallback(async (value: string) => {
     resetOcr()
+    setScanPassword('')
+    setPasswordError(null)
     const origin = typeof location !== 'undefined' ? location.origin : ''
     const parsed = parseScannedCode(value, origin)
     if (parsed.kind === 'invalid') {
@@ -355,6 +366,8 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
   const handleUseOcrPatient = (patient: PatientSummary) => {
     resetOcr()
     clearFailure()
+    setScanPassword('')
+    setPasswordError(null)
     stop()
     dispatch({ type: 'SCAN_CODE', code: patient.id })
     dispatch({ type: 'LOOKUP_SUCCESS', patient })
@@ -367,13 +380,19 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
   const runScenario = useCallback(async (scenario: DemoScenario) => {
     dispatch({ type: 'SCAN_CODE', code: scenario.wristbandId })
     dispatch({ type: 'LOOKUP_REQUEST' })
+    setScanPassword('')
+    setPasswordError(null)
     try {
-      const patientResponse = await fetch(`/api/patients/lookup?wristband=${encodeURIComponent(scenario.wristbandId)}`, {
+      const patientResponse = await fetch('/api/patients/unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
         cache: 'no-store',
+        body: JSON.stringify({ code: scenario.wristbandId, password: scenario.scanPassword ?? '' }),
       })
-      if (!patientResponse.ok) throw new Error('That scenario patient could not be loaded.')
-      const patient = (await patientResponse.json()) as PatientSummary
+      const patientBody = await patientResponse.json()
+      if (!patientResponse.ok) throw new Error((patientBody as { error?: string }).error || 'That scenario patient could not be unlocked.')
+      const patient = (patientBody as { patient: PatientSummary }).patient
 
       const orderResponse = await fetch(`/api/orders?id=${encodeURIComponent(scenario.orderId)}`, {
         credentials: 'same-origin',
@@ -382,7 +401,7 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
       if (!orderResponse.ok) throw new Error('That scenario order could not be loaded.')
       const order = (await orderResponse.json()) as MedicationOrder
 
-      dispatch({ type: 'LOOKUP_SUCCESS', patient })
+      dispatch({ type: 'PASSWORD_SUCCESS', patient })
       dispatch({ type: 'ORDERS_LOAD', orders: [order] })
       dispatch({ type: 'SELECT_ORDER', order })
       dispatch({ type: 'RUN_VERIFY' })
@@ -468,11 +487,40 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
     }
   }
 
+  const handlePasswordSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const pending = state.pendingPatient
+    if (!pending || unlocking) return
+    setUnlocking(true)
+    setPasswordError(null)
+    try {
+      const response = await fetch('/api/patients/unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: JSON.stringify({ code: pending.id, password: scanPassword }),
+      })
+      const body = await response.json()
+      if (!response.ok) throw new Error((body as { error?: string }).error || 'The scan password could not be checked.')
+      dispatch({ type: 'PASSWORD_SUCCESS', patient: (body as { patient: PatientSummary }).patient })
+      setScanPassword('')
+    } catch (error) {
+      setScanPassword('')
+      setPasswordError(error instanceof Error ? error.message : 'The scan password could not be checked.')
+    } finally {
+      setUnlocking(false)
+    }
+  }
+
   const handleReset = () => {
     resetOcr()
     clearFailure()
     dispatch({ type: 'RESET' })
     setManualValue('')
+    setScanPassword('')
+    setPasswordError(null)
+    setUnlocking(false)
     stop()
   }
 
@@ -480,11 +528,11 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
     <div className="verify-flow" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flow-header">
         <div className="flow-steps">
-          {['wristband', 'order', 'result', 'rights', 'done'].map((stepKey) => {
+          {['wristband', 'password', 'order', 'result', 'rights', 'done'].map((stepKey) => {
             const activeStep = state.step === stepKey
             const completed =
-              ['wristband', 'order', 'result', 'rights', 'done'].indexOf(state.step) >
-              ['wristband', 'order', 'result', 'rights', 'done'].indexOf(stepKey)
+              ['wristband', 'password', 'order', 'result', 'rights', 'done'].indexOf(state.step) >
+              ['wristband', 'password', 'order', 'result', 'rights', 'done'].indexOf(stepKey)
             return (
               <div key={stepKey} className={`flow-step ${activeStep ? 'active' : ''} ${completed ? 'completed' : ''}`}>
                 <span className="step-badge">{completed ? <Check size={12} /> : stepKey.charAt(0).toUpperCase()}</span>
@@ -517,6 +565,19 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
           onOcrFile={handleOcrFile}
           onUseOcrPatient={handleUseOcrPatient}
           onDismissOcr={resetOcr}
+          isRtl={isRtl}
+        />
+      )}
+
+      {state.step === 'password' && state.pendingPatient && (
+        <PasswordStep
+          patient={state.pendingPatient}
+          password={scanPassword}
+          setPassword={(value) => { setScanPassword(value); setPasswordError(null) }}
+          error={passwordError}
+          busy={unlocking}
+          onSubmit={handlePasswordSubmit}
+          onBack={handleReset}
           isRtl={isRtl}
         />
       )}
@@ -559,6 +620,56 @@ export function VerifyFlow({ currentUser: _currentUser }: VerifyFlowProps) {
         <DoneStep onReset={handleReset} isRtl={isRtl} />
       )}
     </div>
+  )
+}
+
+type PasswordStepProps = {
+  patient: PatientSummary
+  password: string
+  setPassword: (value: string) => void
+  error: string | null
+  busy: boolean
+  onSubmit: (event: React.FormEvent) => Promise<void>
+  onBack: () => void
+  isRtl: boolean
+}
+
+function PasswordStep({ patient, password, setPassword, error, busy, onSubmit, onBack, isRtl }: PasswordStepProps) {
+  return (
+    <section className="verify-step" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="step-panel password-step">
+        <div className="password-card-icon"><LockKeyhole size={22} /></div>
+        <h2>Enter scan password</h2>
+        <p>Confirm {patient.fullName}&apos;s 6-digit scan password before viewing orders or checking administration.</p>
+        <div className="password-patient">
+          <strong>{patient.fullName}</strong>
+          <span>{patient.id}{patient.wristbandId ? ` · Wristband ${patient.wristbandId}` : ''}</span>
+        </div>
+        <form className="password-form" onSubmit={onSubmit}>
+          <label htmlFor="verify-scan-password">6-digit scan password</label>
+          <input
+            id="verify-scan-password"
+            type="password"
+            inputMode="numeric"
+            pattern="\d{6}"
+            maxLength={6}
+            autoComplete="one-time-code"
+            autoFocus
+            value={password}
+            onChange={(event) => setPassword(event.target.value.replace(/\D/g, '').slice(0, 6))}
+            placeholder="••••••"
+          />
+          {error && <p className="scan-error" role="alert">{error}</p>}
+          <div className="form-actions">
+            <button className="button button-quiet" type="button" onClick={onBack}>Back</button>
+            <button className="button button-primary" type="submit" disabled={busy || password.length !== 6}>
+              {busy ? 'Checking…' : 'Unlock patient'}
+            </button>
+          </div>
+        </form>
+        <p className="password-hint">Find the PIN on the patient record or the staff Scan passwords page.</p>
+      </div>
+    </section>
   )
 }
 
@@ -777,6 +888,12 @@ function OrderStep({ state, dispatch, loadOrders, handleSelectOrder, onCheckResu
         {state.patient && (
           <div className="order-context">
             <strong>Patient identified</strong>: {state.patient.fullName} ({state.patient.id}){state.patient.wristbandId && ` · ${state.patient.wristbandId}`}
+            <div className="order-allergies">
+              <span>Documented allergies</span>
+              <div className="chip-list">
+                <AllergyList allergies={state.patient.allergies} documented={state.patient.allergiesDocumented} />
+              </div>
+            </div>
           </div>
         )}
 
@@ -837,11 +954,23 @@ type ResultStepProps = {
   isRtl: boolean
 }
 
-function ResultStep({ result, overrideReason, setOverrideReason, canGoToRights, onGoToRights, onRescan, isRtl }: ResultStepProps) {
+function ResultStep({ state, result, overrideReason, setOverrideReason, canGoToRights, onGoToRights, onRescan, isRtl }: ResultStepProps) {
+  const penicillin = hasPenicillinAllergy(state.patient?.allergies)
   return (
     <section className="verify-step" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="step-panel">
         <h2>Check result</h2>
+
+        {penicillin && <PenicillinDangerCallout label={`Penicillin allergy on file for ${state.patient?.fullName ?? 'this patient'} — DANGER`} />}
+
+        {state.patient && (
+          <div className="result-allergies">
+            <span>Patient allergies</span>
+            <div className="chip-list">
+              <AllergyList allergies={state.patient.allergies} documented={state.patient.allergiesDocumented} />
+            </div>
+          </div>
+        )}
 
         <AlertScreen
           status={result?.status ?? 'ok'}
