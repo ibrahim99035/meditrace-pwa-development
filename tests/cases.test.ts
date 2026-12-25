@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildCaseOrders, buildCasePatients } from '../lib/data/cases'
+import { toPatientSummary } from '../lib/data/types'
 import { verifyAdministration } from '../lib/verification'
 import { INVALID_DEMO_PHONE_PATTERN, isValidScanPassword } from '../lib/scan-password'
 
@@ -98,6 +99,15 @@ describe('graduation case data', () => {
         expect(gapHours).toBeGreaterThanOrEqual(1)
         expect(gapHours).toBeLessThanOrEqual(3)
       }
+    }
+  })
+
+  it('provides DOB and emergency contact for printable labels without exposing the scan PIN', () => {
+    for (const patient of patients) {
+      const summary = toPatientSummary(patient) as ReturnType<typeof toPatientSummary> & { scanPassword?: string }
+      expect(summary.dob).toBe(patient.dob)
+      expect(summary.emergencyContact).toEqual(patient.emergencyContact)
+      expect(summary.scanPassword).toBeUndefined()
     }
   })
 

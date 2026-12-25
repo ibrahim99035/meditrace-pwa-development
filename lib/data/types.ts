@@ -107,6 +107,7 @@ export type PatientSummary = {
   id: string
   fullName: string
   age: number
+  dob: string
   sex: PatientSex
   bloodType: string
   status: PatientStatus
@@ -115,6 +116,7 @@ export type PatientSummary = {
   chronicConditions: string[]
   allergies?: Allergy[]
   allergiesDocumented?: boolean
+  emergencyContact: EmergencyContact
   department?: string
   lastVisit?: string
   registeredOn: string
@@ -184,6 +186,7 @@ export function toPatientSummary(patient: Patient): PatientSummary {
     id: patient.id,
     fullName: patient.fullName,
     age: patient.age,
+    dob: patient.dob,
     sex: patient.sex,
     bloodType: patient.bloodType,
     status: patient.status,
@@ -192,6 +195,7 @@ export function toPatientSummary(patient: Patient): PatientSummary {
     chronicConditions: patient.chronicConditions,
     allergies: patient.allergies,
     allergiesDocumented: patient.allergiesDocumented,
+    emergencyContact: patient.emergencyContact,
     department: patient.recentVisits[0]?.department,
     lastVisit: patient.recentVisits[0]?.date,
     registeredOn: patient.registeredOn,

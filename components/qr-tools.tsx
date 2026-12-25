@@ -5,6 +5,7 @@ import JSZip from 'jszip'
 import { Download, Printer, Copy, Check, QrCode } from 'lucide-react'
 import type { PatientSummary } from '@/lib/data/types'
 import { patientQrUrl } from '@/lib/scan/qr-url'
+import { formatDate } from '@/lib/format'
 
 export function PatientQr({ patient }: { patient: PatientSummary }) {
   const [svg, setSvg] = useState('')
@@ -46,6 +47,19 @@ export function PatientQr({ patient }: { patient: PatientSummary }) {
           <span className="qr-patient-id">{patient.wristbandId ?? patient.id}</span>
           <span className="qr-blood-type">Blood type <strong>{patient.bloodType}</strong></span>
         </span>
+        <div className="qr-identity-grid">
+          <div className="qr-identity-item">
+            <span>Date of birth</span>
+            <strong>{formatDate(patient.dob)}</strong>
+          </div>
+          <div className="qr-identity-item">
+            <span>Emergency contact</span>
+            <strong>{patient.emergencyContact.name}</strong>
+            <small>
+              {patient.emergencyContact.relation} · {patient.emergencyContact.phone}
+            </small>
+          </div>
+        </div>
         <div className="qr-scan-note">Scan to open patient record (scan password required)</div>
       </div>
       <div className="qr-action-row">
@@ -54,7 +68,7 @@ export function PatientQr({ patient }: { patient: PatientSummary }) {
         <button className="button button-quiet" onClick={() => window.print()}><Printer size={15} /> Print</button>
         <button className="button button-quiet" onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied' : 'Copy link'}</button>
       </div>
-      <p className="qr-privacy-note">This QR code links to the password-protected patient lookup only. No patient information is stored in the code itself. Blood type is printed on the label.</p>
+      <p className="qr-privacy-note">This QR code links to the password-protected patient lookup only. No patient information is stored in the code itself. Blood type, date of birth, and emergency contact are printed on the label.</p>
     </>
   )
 }
@@ -118,8 +132,14 @@ export function QrBatch({ patients }: { patients: PatientSummary[] }) {
             <div className="batch-qr" dangerouslySetInnerHTML={{ __html: svgs[p.id] || '' }} />
             <div className="batch-patient">
               <strong>{p.fullName}{p.isNew && <span className="new-record-badge">New</span>}</strong>
-              <span>{p.wristbandId ?? p.id}</span>
-              <span className="batch-blood-type">Blood type {p.bloodType}</span>
+              <span className="batch-patient-id">{p.wristbandId ?? p.id}</span>
+              <div className="batch-clinical-line">
+                <span className="batch-blood-type">Blood type {p.bloodType}</span>
+                <span className="batch-dob">DOB {formatDate(p.dob)}</span>
+              </div>
+              <span className="batch-emergency">
+                <b>Emergency:</b> {p.emergencyContact.name} · {p.emergencyContact.relation} · {p.emergencyContact.phone}
+              </span>
             </div>
             <small>MEDI<span>TRACE</span></small>
           </article>
